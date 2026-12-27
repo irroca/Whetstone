@@ -1,0 +1,24 @@
+{
+  "split": "GSM8K train",
+  "sha256": "17f347dc51477c50d4efb83959dbb7c56297aba886e5544ee2aaed3024813465",
+  "n": 7473,
+  "counts_first_exclusion": {
+    "implicit_or_unmatched_constant": 1257,
+    "not_simple_binary": 2988,
+    "ambiguous_or_visible_result": 649,
+    "not_single_chain": 1009,
+    "candidate": 940,
+    "final_mismatch": 128,
+    "insufficient_or_malformed_calculator_tags": 499,
+    "unsupported_final_number": 3
+  },
+  "candidate_depth": {
+    "2": 701,
+    "3": 194,
+    "4": 37,
+    "5": 5,
+    "6": 1,
+    "7": 1,
+    "8": 1
+  }
+}

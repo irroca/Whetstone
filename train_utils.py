@@ -111,6 +111,8 @@ def get_lr(
     warmup_ratio: float = 0.1,
 ) -> float:
     """Cosine decay with linear warmup. ``step`` is 1-based optimizer-update index."""
+    if not 0 <= warmup_ratio <= 1:
+        raise ValueError("--warmup_ratio must lie in [0, 1]")
     if total_steps <= 0:
         return lr
     step = max(1, min(step, total_steps))
@@ -127,6 +129,8 @@ def optimizer_step(
     optimizer: optim.Optimizer,
     scaler: Any,
     grad_clip: float,
+    *,
+    loss: Optional[torch.Tensor] = None,
 ) -> float:
     """Unscale (if scaler), clip grad norm, step, update, zero_grad.
 
@@ -136,14 +140,24 @@ def optimizer_step(
     """
     if scaler is not None:
         scaler.unscale_(optimizer)
-        grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+    grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+    # Read both detached scalars in the same host transfer as the norm we
+    # already log. A finite gradient does not imply a finite forward loss.
+    if loss is not None:
+        norm_value, loss_value = torch.stack((grad_norm, loss.detach())).tolist()
+        if not math.isfinite(loss_value):
+            raise FloatingPointError("Non-finite training loss before optimizer update")
+    else:
+        norm_value = float(grad_norm)
+    if not math.isfinite(norm_value):
+        raise FloatingPointError("Non-finite gradient norm before optimizer update")
+    if scaler is not None:
         scaler.step(optimizer)
         scaler.update()
     else:
-        grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
         optimizer.step()
     optimizer.zero_grad(set_to_none=True)
-    return float(grad_norm)
+    return norm_value
 
 
 def build_optimizer(model: nn.Module, args: Any) -> optim.Optimizer:
@@ -195,6 +209,8 @@ def rng_state() -> dict:
 def restore_rng_state(state: dict) -> None:
     """Inverse of :func:`rng_state`. ``map_location`` may have moved the states off the CPU."""
     torch.set_rng_state(state["torch"].cpu())
+    if state.get("cuda_local") is not None and torch.cuda.is_available():
+        torch.cuda.set_rng_state(state["cuda_local"].cpu())
     if state.get("cuda") is not None and torch.cuda.is_available():
         torch.cuda.set_rng_state_all([s.cpu() for s in state["cuda"]])
 
@@ -209,19 +225,25 @@ def save_checkpoint(
     global_step: int,
     loss: float,
     config: Any,
+    *,
+    distributed: Optional[dict] = None,
+    warmup_ratio: float = 0.1,
 ) -> None:
     """``step`` is how many batches of ``epoch`` are done: a resumed run starts after them."""
     payload = {
         "epoch": epoch,
         "step": step,
         "global_step": global_step,
+        "warmup_ratio": warmup_ratio,
         "model_state_dict": model.state_dict(),
         "optimizer_state_dict": optimizer.state_dict() if optimizer is not None else None,
         "scaler_state_dict": scaler.state_dict() if scaler is not None else None,
-        "rng_state": rng_state(),
+        "rng_state": distributed["rng_by_rank"][0] if distributed else rng_state(),
         "loss": loss,
         "config": getattr(config, "__dict__", config),
     }
+    if distributed is not None:
+        payload["distributed"] = distributed
     atomic_torch_save(payload, path)
 
 
@@ -418,7 +440,9 @@ def read_checkpoint_arch(path: str) -> dict:
     the tensor shapes. Shapes alone cannot pin down ``n_heads``, so when only
     they are available the caller is warned rather than silently given a guess.
     """
-    obj = torch.load(path, map_location="cpu", weights_only=False)
+    # Only shapes and scalar metadata are needed. Reading full Adam moments
+    # once per rank here would duplicate the subsequent training-state load.
+    obj = torch.load(path, map_location="meta", weights_only=False)
     arch: dict = {}
     if isinstance(obj, dict) and isinstance(obj.get("config"), dict):
         saved = obj["config"]
@@ -510,6 +534,7 @@ def add_common_train_args(
     epochs: int = 1,
     batch_size: int = 8,
     learning_rate: float = 1e-4,
+    warmup_ratio: float = 0.1,
     weight_decay: float = 0.1,
     adam_beta1: float = 0.9,
     adam_beta2: float = 0.95,
@@ -546,6 +571,10 @@ def add_common_train_args(
         "epochs": dict(type=int, default=epochs),
         "batch_size": dict(type=int, default=batch_size),
         "learning_rate": dict(type=float, default=learning_rate),
+        "warmup_ratio": dict(
+            type=float, default=warmup_ratio,
+            help="Fraction of optimizer updates for linear LR warmup in [0, 1]. 0 starts at peak LR",
+        ),
         "weight_decay": dict(type=float, default=weight_decay, help="AdamW decay on matrices; norms and biases get none"),
         "adam_beta1": dict(type=float, default=adam_beta1),
         "adam_beta2": dict(
@@ -612,6 +641,8 @@ def build_val_loader(dataset_cls, args, tokenizer, **dataset_kwargs):
         batch_size=args.batch_size,
         sampler=order,
         num_workers=getattr(args, "num_workers", 0),
+        # Rank zero alone evaluates. Never draw iterator seeds from its dropout stream.
+        generator=torch.Generator().manual_seed(0),
     )
 
 

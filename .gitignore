@@ -10,3 +10,8 @@ datasets/
 *.jsonl.bak
 eval_result.json
 ppl_results.json
+.data-env/
+.verl-env/
+.hf-cache/
+logs/
+outputs/

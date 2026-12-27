@@ -1,0 +1,349 @@
+{
+  "arith_manifest_sha256": "ba5036af97e701ced856453d7ca0774cae0641b2b55bd3d1900cdb25687ca327",
+  "arms": {
+    "B": {
+      "answer_hundred_bins": {
+        "0": 10672,
+        "1": 12365,
+        "2": 12769,
+        "3": 11988,
+        "4": 12176,
+        "5": 12252,
+        "6": 11473,
+        "7": 11649,
+        "8": 11225,
+        "9": 10809,
+        "10": 4536,
+        "11": 3576,
+        "12": 3024,
+        "13": 2448,
+        "14": 2176,
+        "15": 1656,
+        "16": 1529,
+        "17": 968,
+        "18": 600,
+        "19": 136
+      },
+      "digits": {
+        "0": 186938,
+        "1": 134332,
+        "2": 111150,
+        "3": 108968,
+        "4": 108352,
+        "5": 106735,
+        "6": 106299,
+        "7": 105713,
+        "8": 102408,
+        "9": 100815
+      },
+      "equations": 138027,
+      "kind": {
+        "coarse": 66353,
+        "hundreds": 18416,
+        "tens": 26774,
+        "units": 26484
+      },
+      "lhs_hundred_bins": {
+        "1": 12788,
+        "2": 13345,
+        "3": 14356,
+        "4": 14748,
+        "5": 15706,
+        "6": 15848,
+        "7": 16466,
+        "8": 16904,
+        "9": 17866
+      },
+      "max_repetitions": 8,
+      "multiplicity": {
+        "1": 19,
+        "8": 17251
+      },
+      "op_carry": {
+        "+_0": 34508,
+        "+_1": 34517,
+        "-_0": 34501,
+        "-_1": 34501
+      },
+      "repeats": 120757,
+      "rhs_hundred_bins": {
+        "0": 53258,
+        "1": 14856,
+        "2": 13225,
+        "3": 11466,
+        "4": 10691,
+        "5": 9329,
+        "6": 8289,
+        "7": 6912,
+        "8": 5985,
+        "9": 4016
+      },
+      "sources": {
+        "coarse": {
+          "docs": 66353,
+          "tokens": 999936
+        },
+        "common": {
+          "docs": 14839,
+          "tokens": 17998849
+        },
+        "fine": {
+          "docs": 71674,
+          "tokens": 999936
+        }
+      },
+      "unique_facts": 17270
+    },
+    "C": {
+      "answer_hundred_bins": {
+        "0": 14066,
+        "1": 12320,
+        "2": 11890,
+        "3": 10730,
+        "4": 11088,
+        "5": 10721,
+        "6": 10356,
+        "7": 10161,
+        "8": 9754,
+        "9": 9976,
+        "10": 4377,
+        "11": 4321,
+        "12": 3457,
+        "13": 2880,
+        "14": 2720,
+        "15": 2073,
+        "16": 1737,
+        "17": 1376,
+        "18": 688,
+        "19": 224
+      },
+      "digits": {
+        "0": 185754,
+        "1": 142738,
+        "2": 115441,
+        "3": 111080,
+        "4": 111322,
+        "5": 108365,
+        "6": 107391,
+        "7": 105911,
+        "8": 102032,
+        "9": 100348
+      },
+      "equations": 134915,
+      "kind": {
+        "coarse": 106185,
+        "hundreds": 7213,
+        "tens": 10530,
+        "units": 10987
+      },
+      "lhs_hundred_bins": {
+        "1": 11706,
+        "2": 12427,
+        "3": 13465,
+        "4": 14251,
+        "5": 15401,
+        "6": 15731,
+        "7": 16393,
+        "8": 17258,
+        "9": 18283
+      },
+      "max_repetitions": 8,
+      "multiplicity": {
+        "1": 19,
+        "8": 16862
+      },
+      "op_carry": {
+        "+_0": 33732,
+        "+_1": 33734,
+        "-_0": 33724,
+        "-_1": 33725
+      },
+      "repeats": 118034,
+      "rhs_hundred_bins": {
+        "0": 21517,
+        "1": 19882,
+        "2": 18378,
+        "3": 15856,
+        "4": 15003,
+        "5": 12536,
+        "6": 10601,
+        "7": 8947,
+        "8": 7499,
+        "9": 4696
+      },
+      "sources": {
+        "coarse": {
+          "docs": 106185,
+          "tokens": 1599897
+        },
+        "common": {
+          "docs": 14839,
+          "tokens": 17998849
+        },
+        "fine": {
+          "docs": 28730,
+          "tokens": 399975
+        }
+      },
+      "unique_facts": 16881
+    },
+    "F": {
+      "answer_hundred_bins": {
+        "0": 8339,
+        "1": 12344,
+        "2": 13506,
+        "3": 12979,
+        "4": 13043,
+        "5": 13371,
+        "6": 12891,
+        "7": 12841,
+        "8": 12539,
+        "9": 11272,
+        "10": 4712,
+        "11": 2857,
+        "12": 2560,
+        "13": 2121,
+        "14": 1777,
+        "15": 1514,
+        "16": 1184,
+        "17": 728,
+        "18": 424,
+        "19": 64
+      },
+      "digits": {
+        "0": 188389,
+        "1": 126103,
+        "2": 106254,
+        "3": 106294,
+        "4": 105506,
+        "5": 105532,
+        "6": 105673,
+        "7": 105637,
+        "8": 102601,
+        "9": 101487
+      },
+      "equations": 141066,
+      "kind": {
+        "coarse": 26527,
+        "hundreds": 30564,
+        "tens": 42623,
+        "units": 41352
+      },
+      "lhs_hundred_bins": {
+        "1": 14609,
+        "2": 14099,
+        "3": 14593,
+        "4": 15396,
+        "5": 15865,
+        "6": 16384,
+        "7": 16305,
+        "8": 16796,
+        "9": 17019
+      },
+      "max_repetitions": 8,
+      "multiplicity": {
+        "1": 26,
+        "8": 17630
+      },
+      "op_carry": {
+        "+_0": 35270,
+        "+_1": 35271,
+        "-_0": 35262,
+        "-_1": 35263
+      },
+      "repeats": 123410,
+      "rhs_hundred_bins": {
+        "0": 83975,
+        "1": 9282,
+        "2": 8251,
+        "3": 7547,
+        "4": 6953,
+        "5": 6554,
+        "6": 5563,
+        "7": 5050,
+        "8": 4450,
+        "9": 3441
+      },
+      "sources": {
+        "coarse": {
+          "docs": 26527,
+          "tokens": 399974
+        },
+        "common": {
+          "docs": 14839,
+          "tokens": 17998849
+        },
+        "fine": {
+          "docs": 114539,
+          "tokens": 1599898
+        }
+      },
+      "unique_facts": 17656
+    },
+    "N": {
+      "equations": 0,
+      "max_repetitions": 0,
+      "multiplicity": {},
+      "repeats": 0,
+      "sources": {
+        "common": {
+          "docs": 14839,
+          "tokens": 17998849
+        },
+        "natural_extra": {
+          "docs": 1756,
+          "tokens": 1999872
+        }
+      },
+      "unique_facts": 0
+    }
+  },
+  "balanced_pool_tokens": {
+    "coarse": 433861,
+    "fine": 220557
+  },
+  "common_targets": 17998848,
+  "constraints": [
+    "Natural replay samples training documents without replacement. Crops are recorded in replay.jsonl.",
+    "Full arithmetic target facts and reserved probes are excluded from generated equations, including inverses.",
+    "The probe also excludes both plans' SFT and RL steps. Prior natural text is not screened for arithmetic.",
+    "Token counts include BOS/EOS, excluding the initial BOS from prediction targets.",
+    "Signs and carries are interleaved. Exact tail fitting, digits, magnitudes and fine subtypes may differ.",
+    "One epoch with the declared window and no distributed window drops is required for the stated targets."
+  ],
+  "effective_targets": 19998720,
+  "excluded_target_facts": 35256,
+  "max_seq_len": 2049,
+  "planned_passes": 8,
+  "probe_excluded_training_steps": 59174,
+  "probe_items": 512,
+  "probe_per_type": 128,
+  "requested_targets": 20000000,
+  "seed": 2026,
+  "sha256": {
+    "B.bin": "889c080c7bfd75d0d0cc7233aff7e88040d326781e158b5ba44a5df6fd95df41",
+    "B.idx": "090ae82dcacfc503eb10fc551b4444f9d090b8b74bf9e6699acd7e962c04ef6a",
+    "B.meta.json": "e3de64b5887678aecf2531f984c85d1ff55227059be5a89b7e20890ac814fe0a",
+    "C.bin": "f21a0a71fc74298d94afd90bb37225744310fb15336190a3e8963397fc3d6fd4",
+    "C.idx": "06320b5333b0aba79a4b3e98353a5224bdfafd761e6bba82a60e6051c27393e7",
+    "C.meta.json": "78417338c84968da6e89f0b5204293edcba9dfdc81c12613ee8257e85c3fb168",
+    "F.bin": "2bf637b42f24b4a310a4a1f1d229cf2e7b4025ac5dc3f6fb0f6824261dfec7e6",
+    "F.idx": "21fea89c000cc224417ed04890d3b1c7cbcef5da1af424656e1880bd27920e6e",
+    "F.meta.json": "09311a3f0bb31ca60c9314120a3241675cd1af291099eb8b0713743cb3da543d",
+    "N.bin": "5b9052d4c7061821ea6973f06c8fbb0770de90b4a4c95b6d3244e7f2e34bfb78",
+    "N.idx": "3ad6012dac8023aa79e9954aa9dc4c7c0b9ddbdf6e24a9a23bbbc03eda135c70",
+    "N.meta.json": "9654a896b9b1eecf2116b4d5a6fe7408d0c04e8f09ff56beb952de948f70d41e",
+    "replay.jsonl": "05be0d7570625fe286a5291f5a32a18a27aeb33e2a12846158048db2194330ab",
+    "single_step_eval.jsonl": "136dadba2ae87c6da02e568e07e391ded46a156ac069f57f8afc7b9e6a492f06"
+  },
+  "tokenizer_fingerprint": "00853aafd17a84f5716c704484c56273",
+  "train_bin": "datasets/preflight_v3/train.bin",
+  "train_sha256": {
+    "train.bin": "004b710e5bd657cd507eb607c3b4878c9bd2677e204fcc2a7f8dbaf380e503fa",
+    "train.idx": "ae4bd42e7a7a3414c0d8a8a3fb6e6f94ba0ca81886979bf88ed8e619114eedcb",
+    "train.meta.json": "780968cc54fcc500b87482399b5ccc5a8c206526f0f8388e2bd00047498fa7f7"
+  },
+  "treatment_tokens": 1999872,
+  "version": "skill_v1",
+  "windows": 9765
+}

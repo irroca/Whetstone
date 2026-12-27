@@ -42,6 +42,10 @@ from .records import PRETRAIN, ReadStats, detect_schema, read_jsonl
 FORMAT = "whetstone-tokens/1"
 DOC_TEMPLATE = "bos + text + eos"
 ENCODE_BATCH = 512
+# Gutenberg averages ~95k tokens per book. Flush at the first document
+# boundary past each threshold so even a single longer book stays intact.
+MAX_BATCH_CHARS = 4_000_000
+MAX_BATCH_TOKENS = 1_000_000
 
 
 def token_paths(path: str) -> tuple[str, str, str]:
@@ -91,11 +95,13 @@ def encode_records(
             yield (source, ids, text) if with_text else (source, ids)
 
     batch: list[tuple[str, str]] = []
+    chars = 0
     for record in records:
         batch.append(record)
-        if len(batch) >= batch_size:
+        chars += len(record[1])
+        if len(batch) >= batch_size or chars >= MAX_BATCH_CHARS:
             yield from encode(batch)
-            batch = []
+            batch, chars = [], 0
     if batch:
         yield from encode(batch)
 
@@ -151,11 +157,13 @@ def write_token_corpus(
     try:
         with open(tmp_bin, "wb") as bin_fh, open(tmp_idx, "wb") as idx_fh:
             batch: list[tuple[str, Sequence[int]]] = []
+            batch_tokens = 0
             for document in encoded:
                 batch.append(document)
-                if len(batch) >= ENCODE_BATCH:
+                batch_tokens += len(document[1]) + 2
+                if len(batch) >= ENCODE_BATCH or batch_tokens >= MAX_BATCH_TOKENS:
                     write(batch, bin_fh, idx_fh)
-                    batch = []
+                    batch, batch_tokens = [], 0
                     if progress_every and num_docs >= next_progress:
                         rate = num_tokens / max(time.time() - started, 1e-9)
                         print(

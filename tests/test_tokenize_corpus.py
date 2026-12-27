@@ -10,6 +10,7 @@ from tokenizers.models import WordLevel
 from transformers import AutoTokenizer, PreTrainedTokenizerFast
 
 from dataset import MemmapPretrainDataset, PretrainDataset, build_pretrain_dataset
+from datatools import tokenize_corpus as packing
 from datatools.records import read_jsonl, write_jsonl
 from datatools.tokenize_corpus import (
     check_tokenizer,
@@ -52,6 +53,32 @@ def test_stored_documents_match_what_the_jsonl_reader_feeds_the_model(corpus, to
     for document, text in zip(documents, texts):
         assert document == tokenizer(f"{tokenizer.bos_token}{text}{tokenizer.eos_token}").input_ids
     assert sum(map(len, documents)) == meta["num_tokens"]
+
+
+def test_encode_flushes_by_characters_and_keeps_whole_documents(tokenizer, monkeypatch):
+    records = [("a", "ab"), ("a", "cd"), ("b", "whole book"), ("a", "e")]
+    batches = []
+
+    def encode(texts, **kwargs):
+        batches.append(texts)
+        return tokenizer(texts, **kwargs)
+
+    expected = list(packing.encode_records(records, tokenizer, with_text=True))
+    monkeypatch.setattr(packing, "MAX_BATCH_CHARS", 4)
+    assert list(packing.encode_records(records, encode, with_text=True)) == expected
+    assert batches == [["ab", "cd"], ["whole book"], ["e"]]
+
+
+def test_writer_flushes_by_wrapped_tokens_without_changing_files(tmp_path, tokenizer, monkeypatch, capsys):
+    records = [("a", [5, 6]), ("b", [9, 8]), ("a", [7] * 20)]
+    reference = packing.write_token_corpus(records, tokenizer, str(tmp_path / "reference"))
+    monkeypatch.setattr(packing, "MAX_BATCH_TOKENS", 8)
+    output = packing.write_token_corpus(records, tokenizer, str(tmp_path / "bounded"), progress_every=1)
+    logs = capsys.readouterr().out.splitlines()
+    assert len(logs) == 2 and "2 docs" in logs[0] and "3 docs" in logs[1]
+    assert output["sources"] == reference["sources"]
+    for suffix in ("bin", "idx"):
+        assert (tmp_path / f"bounded.{suffix}").read_bytes() == (tmp_path / f"reference.{suffix}").read_bytes()
 
 
 def test_windows_make_every_token_a_target_exactly_once(corpus, tokenizer):

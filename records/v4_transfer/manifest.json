@@ -1,0 +1,12 @@
+{
+  "version": "gsm8k_transfer_v1",
+  "train_sha256": "17f347dc51477c50d4efb83959dbb7c56297aba886e5544ee2aaed3024813465",
+  "train_items": 6961,
+  "dev_items": 512,
+  "max_sft_tokens": 523,
+  "tokenizer_fingerprint": "00853aafd17a84f5716c704484c56273",
+  "files": {
+    "dev.jsonl": "48a62c6fc7eede5181cc0a8701b984ec39e7440e851cf90b9e5b2fa45882423f",
+    "sft.jsonl": "fce55649b478a4b64807c755ea2ce4887a99a2ac3e0689be393a788f9af77321"
+  }
+}

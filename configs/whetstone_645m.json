@@ -1,0 +1,36 @@
+{
+  "model": {
+    "dim": 1536,
+    "n_layers": 24,
+    "n_heads": 24,
+    "n_kv_heads": 6,
+    "hidden_dim": 4096,
+    "multiple_of": 64,
+    "norm_eps": 0.00001,
+    "rope_theta": 1000000,
+    "dropout": 0.0
+  },
+  "train": {
+    "tokenizer_path": "tokenizer/v1_32k",
+    "data_path": "datasets/mixture_v3/train.bin",
+    "val_data_path": "datasets/mixture_v3/val.bin",
+    "device": "cuda",
+    "dtype": "bfloat16",
+    "epochs": 1,
+    "max_seq_len": 2049,
+    "learning_rate": 0.0003,
+    "warmup_ratio": 0.02,
+    "weight_decay": 0.1,
+    "adam_beta1": 0.9,
+    "adam_beta2": 0.95,
+    "grad_clip": 1.0,
+    "num_workers": 0,
+    "seed": 1337,
+    "log_step": 10,
+    "save_step": 100,
+    "val_every": 500,
+    "val_batches": 64,
+    "compile": false,
+    "attention_backend": "default"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "run_id": "sft_20261221-104521_029613",
+  "stage": "sft",
+  "status": "completed",
+  "finished_at": "2026-12-21T10:46:18",
+  "duration_s": 56.92,
+  "logged_points": 39,
+  "tokens": 810086,
+  "tokens_per_s": 14231.9,
+  "last": {
+    "epoch": 1,
+    "loss": 0.016368349523151367,
+    "lr": 5e-06,
+    "grad_norm": 0.28228169679641724
+  },
+  "best": {
+    "loss": 0.01526087548130677
+  },
+  "steps": 375
+}

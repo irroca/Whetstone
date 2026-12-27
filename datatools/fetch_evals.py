@@ -32,6 +32,7 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
+from tempfile import TemporaryDirectory
 from typing import Any, Callable, Optional, Sequence
 
 from .records import write_jsonl
@@ -312,7 +313,17 @@ def fetch(source: EvalSource, out_dir: str, max_records: Optional[int] = None) -
             break
 
     report.path = os.path.join(out_dir, f"{source.name}.jsonl")
-    report.written = write_jsonl(report.path, rows)
+    if not rows:
+        report.error = "no usable rows"
+        return report
+    # Keep the last complete benchmark readable if interrupted mid-write.
+    os.makedirs(out_dir, exist_ok=True)
+    with TemporaryDirectory(dir=out_dir, prefix=f".{source.name}-") as stage:
+        tmp = os.path.join(stage, f"{source.name}.jsonl")
+        report.written = write_jsonl(tmp, rows)
+        with open(tmp, "rb") as fh:
+            os.fsync(fh.fileno())
+        os.replace(tmp, report.path)
     return report
 
 
@@ -386,6 +397,11 @@ def main() -> None:
         reports.append(fetch(source, args.out_dir, args.max_records))
     print()
     print(render(reports))
+
+    if args.decontamination_only and any(r.error or not r.written for r in reports):
+        # Never let a failed fetch fall through to a partial spec update or
+        # silently reuse an older benchmark file from the same output directory.
+        raise SystemExit("decontamination requires all requested benchmark sets")
 
     if args.update_spec:
         usable = [

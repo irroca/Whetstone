@@ -216,6 +216,25 @@ def test_keep_rate_is_not_diluted_by_the_tokenization_batch(tmp_path, tokenizer)
     assert report.keep_rate == pytest.approx(1.0)
 
 
+def test_prepare_flushes_by_chars_without_changing_documents_or_report(tmp_path, tokenizer, monkeypatch):
+    path = _corpus(tmp_path, "long_text", 8)
+    spec = _spec(tmp_path, [{"name": "books", "weight": 1.0, "jsonl": path}])
+    original = tmp_path / "original.jsonl"
+    bounded = tmp_path / "bounded.jsonl"
+    reference = prepare_source(spec, spec.sources[0], tokenizer, str(original))
+    batches = []
+
+    def count_batch(tok, texts):
+        batches.append(len(texts))
+        return count_tokens(tok, texts)
+
+    monkeypatch.setattr(prepare, "MAX_BATCH_CHARS", 10)
+    monkeypatch.setattr(prepare, "count_tokens", count_batch)
+    assert prepare_source(spec, spec.sources[0], tokenizer, str(bounded)) == reference
+    assert batches == [1] * 8
+    assert bounded.read_bytes() == original.read_bytes()
+
+
 def test_report_stops_at_the_record_that_filled_the_budget(tmp_path, tokenizer, monkeypatch):
     """Rows read after the budget filled must not count, rejections included:
     a source of long documents (a book is ~70k tokens) otherwise reports an 18%
@@ -439,6 +458,18 @@ def test_finalize_splits_and_decontaminates(tmp_path, tokenizer):
     for name in (TRAIN, VAL, HOLDOUT):
         assert (tmp_path / f"{name}.jsonl").exists()
     assert info["counts"][TRAIN] > info["counts"][VAL]
+
+
+def test_finalize_progress_includes_filtered_records(tmp_path, capsys):
+    path = _corpus(tmp_path, "source", 5)
+    spec = _spec(tmp_path, [{"name": "s", "weight": 1.0, "jsonl": path}])
+    index = build_eval_index([row.text for row in read_jsonl(path)])
+    result = finalize(spec, [path], str(tmp_path), index, progress_every=2)
+    assert result["contaminated_removed"] == 5
+    logs = capsys.readouterr().out.splitlines()
+    assert len(logs) == 2
+    assert "2 docs" in logs[0] and "4 docs" in logs[1]
+    assert all("source.jsonl" in line and "docs/s" in line for line in logs)
 
 
 def test_finalize_without_an_eval_index_keeps_everything(tmp_path):

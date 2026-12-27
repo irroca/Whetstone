@@ -1,0 +1,66 @@
+{
+  "models": {
+    "base": {
+      "checkpoint_sha256": "0e2a6524ef2ea00eef5f350807132c7bd8399672324f2cdf498c7f046ef0d627",
+      "config_sha256": "57d7084d8d34b1c20d214a7d076580868cd2ce8103e8d83c29e5730e287f7eb4",
+      "report_sha256": "97f520fe0dc6d02e1b98d1d135bc8193ce893726e70ad5b61483434f3623eb06",
+      "counts": {
+        "items": 32,
+        "correct": 0,
+        "matches": 0,
+        "invalid": 32,
+        "truncated": 32,
+        "invalid_and_truncated": 32,
+        "generated_tokens": 4096
+      },
+      "metrics": {
+        "items": 32,
+        "scorable": 32,
+        "correct": 0,
+        "accuracy": 0.0,
+        "scorable_accuracy": 0.0,
+        "answer_match_rate": 0.0,
+        "invalid_rate": 1.0,
+        "truncated_rate": 1.0,
+        "mean_generated_tokens": 128.0
+      }
+    },
+    "arith_sft": {
+      "checkpoint_sha256": "8365389d323b823ab3c3ba62f91f7ec28d61be0625d64b7c73c46f40411905c9",
+      "config_sha256": "7062913e08a0c6177dc4cdb6f4f6e5aba04cb9f93679bcf4200bde4c319a9a4b",
+      "report_sha256": "e8b25b2123ca3cfd2548304b3481156909f371e2fa23e7291695db980c458fc5",
+      "counts": {
+        "items": 32,
+        "correct": 0,
+        "matches": 0,
+        "invalid": 29,
+        "truncated": 4,
+        "invalid_and_truncated": 4,
+        "generated_tokens": 1475
+      },
+      "metrics": {
+        "items": 32,
+        "scorable": 32,
+        "correct": 0,
+        "accuracy": 0.0,
+        "scorable_accuracy": 0.0,
+        "answer_match_rate": 0.0,
+        "invalid_rate": 0.90625,
+        "truncated_rate": 0.125,
+        "mean_generated_tokens": 46.09375
+      }
+    }
+  },
+  "dataset": "gsm8k_dev",
+  "variant": "dev",
+  "protocol": "direct",
+  "total_items": 512,
+  "eval_sha256": "48a62c6fc7eede5181cc0a8701b984ec39e7440e851cf90b9e5b2fa45882423f",
+  "prompts_sha256": "ac9d13013db081b8ec77904f17ca987dd6fdcb2951027fe9da5389475b1efd8c",
+  "tokenizer_fingerprint": "00853aafd17a84f5716c704484c56273",
+  "max_new_tokens": 128,
+  "max_rows": 16,
+  "device": "cpu",
+  "dtype": "float32",
+  "greedy": true
+}

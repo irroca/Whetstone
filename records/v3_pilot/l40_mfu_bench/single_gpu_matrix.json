@@ -1,0 +1,144 @@
+{
+  "device": "NVIDIA L40",
+  "torch": "2.10.0+cu128",
+  "dtype": "bfloat16",
+  "max_seq_len": 2049,
+  "accumulation_steps": 8,
+  "config": {
+    "dim": 1536,
+    "n_layers": 24,
+    "n_heads": 24,
+    "n_kv_heads": 6,
+    "hidden_dim": 4096,
+    "vocab_size": 32768
+  },
+  "flops_per_token": 4322230272,
+  "attention_kernels": {
+    "flash": "ok",
+    "cudnn": "ok"
+  },
+  "rows": [
+    {
+      "batch_size": 2,
+      "compile": false,
+      "attention": "cudnn",
+      "status": "ok",
+      "tokens_per_s": 16447.82955135925,
+      "update_s": 1.9922385441605002,
+      "peak_memory_gb": 19.655653953552246,
+      "tflops": 71.09130679558112,
+      "mfu": 0.39266118086485013
+    },
+    {
+      "batch_size": 4,
+      "compile": false,
+      "attention": "cudnn",
+      "status": "ok",
+      "tokens_per_s": 15249.156305158509,
+      "update_s": 4.297680388903245,
+      "peak_memory_gb": 28.239623069763184,
+      "tflops": 65.91036500461577,
+      "mfu": 0.36404509806471014
+    },
+    {
+      "batch_size": 8,
+      "compile": false,
+      "attention": "cudnn",
+      "status": "OOM"
+    },
+    {
+      "batch_size": 2,
+      "compile": true,
+      "attention": "cudnn",
+      "status": "ok",
+      "tokens_per_s": 19735.499609888055,
+      "update_s": 1.6603582705138251,
+      "peak_memory_gb": 15.994383811950684,
+      "tflops": 85.30137384690235,
+      "mfu": 0.4711481571218025
+    },
+    {
+      "batch_size": 4,
+      "compile": true,
+      "attention": "cudnn",
+      "status": "ok",
+      "tokens_per_s": 20125.202283943265,
+      "update_s": 3.2564144735224545,
+      "peak_memory_gb": 20.82333278656006,
+      "tflops": 86.98575854178313,
+      "mfu": 0.4804515799049054
+    },
+    {
+      "batch_size": 8,
+      "compile": true,
+      "attention": "cudnn",
+      "status": "ok",
+      "tokens_per_s": 20279.494998066395,
+      "update_s": 6.463277315953746,
+      "peak_memory_gb": 30.71108913421631,
+      "tflops": 87.65264718151515,
+      "mfu": 0.4841350300000836
+    },
+    {
+      "batch_size": 2,
+      "compile": false,
+      "attention": "default",
+      "status": "ok",
+      "tokens_per_s": 15337.982131599229,
+      "update_s": 2.1363957604626194,
+      "peak_memory_gb": 19.658461570739746,
+      "tflops": 66.29429068059328,
+      "mfu": 0.3661656486086345
+    },
+    {
+      "batch_size": 4,
+      "compile": false,
+      "attention": "default",
+      "status": "ok",
+      "tokens_per_s": 13841.955712984163,
+      "update_s": 4.7345910764997825,
+      "peak_memory_gb": 28.239623069763184,
+      "tflops": 59.82812000634349,
+      "mfu": 0.33045081472711124
+    },
+    {
+      "batch_size": 8,
+      "compile": false,
+      "attention": "default",
+      "status": "OOM"
+    },
+    {
+      "batch_size": 2,
+      "compile": true,
+      "attention": "default",
+      "status": "ok",
+      "tokens_per_s": 18487.18178694547,
+      "update_s": 1.7724713467760012,
+      "peak_memory_gb": 15.994383811950684,
+      "tflops": 79.90585676350277,
+      "mfu": 0.441346902863865
+    },
+    {
+      "batch_size": 4,
+      "compile": true,
+      "attention": "default",
+      "status": "ok",
+      "tokens_per_s": 18885.859361780796,
+      "update_s": 3.470109500689432,
+      "peak_memory_gb": 20.82675075531006,
+      "tflops": 81.62903304622357,
+      "mfu": 0.45086458462426715
+    },
+    {
+      "batch_size": 8,
+      "compile": true,
+      "attention": "default",
+      "status": "ok",
+      "tokens_per_s": 19130.317809205506,
+      "update_s": 6.851532802917063,
+      "peak_memory_gb": 30.72012233734131,
+      "tflops": 82.68563874792876,
+      "mfu": 0.4567005730346797
+    }
+  ]
+}

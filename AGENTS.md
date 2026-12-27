@@ -2,34 +2,20 @@
 
 ## Start here
 
-**Read [`docs/status.md`](docs/status.md) first.** It is the handoff document: where the project
-actually stands, which PRs are open, the ablation results and the decisions taken from them, the
-GPU training plan, and the ordered next steps. This file covers how the codebase behaves;
-`status.md` covers what to do next.
+**Read [`docs/status.md`](docs/status.md) and [`docs/experiment-plan.md`](docs/experiment-plan.md) first.** They cover the live operational state and the current 4-phase research plan (99.5M white-box ablations, `Qwen2.5-1.5B` + `verl` Python RLVR, 645M L40 MFU optimization, and the Phase 4 645M continuation plan). This file covers how the codebase behaves.
 
-Whetstone is a from-scratch PyTorch LLM training/inference codebase (no web server, no
-long-running service) targeting bilingual zh/en **verifiable tasks** (arithmetic, code). The core
-workflow is a set of CLI scripts:
+Whetstone is a from-scratch PyTorch LLM training/inference codebase targeting bilingual zh/en **verifiable tasks** (composition arithmetic and Python synthesis), plus external validation on `Qwen2.5-1.5B` and `verl`. The core CLI scripts include:
 
 - `python3 -m datatools.fetch_evals` → `python3 -m datatools.prepare <spec>` → `train_tokenizer.py`
- — the data pipeline, which runs *before* any training. See `docs/corpus-plan.md`.
+  — the streaming data pipeline (`datatools/build_corpus_v3.py` orchestrates `configs/mixture_v3.json` for 645M).
 - `train_tokenizer.py --data <prepared jsonl> --out <dir> --vocab_size N` — train a BPE tokenizer
- on prepared corpus files. It no longer reads a hardcoded path. **Digits are split one per token**
- (a `Digits` pre-tokenizer before `ByteLevel`), as in Llama and Qwen: byte-level BPE alone made
- `1987` one token, `2024` `20|24` and `12345` `12|345`, which leaves arithmetic no consistent unit.
- Keep it.
-- `pretrain.py` → `sft.py` → `distill.py` → `dpo.py` → `grpo.py` — the five-stage training pipeline
- (Pretrain → SFT → real Knowledge Distillation → DPO → GRPO/RLVR). `distill.py` does real KD (frozen
- teacher, CE + temperature-scaled KL on assistant tokens via `losses.kd_loss`), not the old fake
- special-token-weighted version. `dpo.py` runs standard Bradley-Terry DPO with a frozen reference
- model (`losses.dpo_loss` + `sequence_logprobs`). `grpo.py` runs on-policy GRPO against a
- rule-based environment in `envs/` (no reward model, no TRL dependency).
-- `eval_ppl.py` — perplexity evaluation. `eval_env.py` — greedy accuracy of any checkpoint on an
- RLVR env's task file. `chat.py` — interactive inference REPL.
+  on prepared corpus files. **Digits are split one per token** (`Digits` pre-tokenizer before `ByteLevel`), kept in `tokenizer/v1_32k`.
+- `pretrain.py` → `sft.py` → `distill.py` → `dpo.py` → `grpo.py` — the core five-stage training pipeline (`pretrain.py` and `sft.py` also support single-host DDP via `distributed_train.py`, used by `launch_645m.py`).
+- `composition_tasks.py` / `composition_rl.py` / `scripts/run_phase1_v5.py` — white-box dual-plan composition tasks (`--swap_labels`, `--rl_families`) and strategy-aware RLVR (`--exec_shaping {none,subtotal_anneal,format_anneal}`).
+- `envs/pyfunc_compose.py` / `scripts/qwen_code_rlvr.py` / `scripts/verl_pyfunc_adapter.py` / `scripts/run_verl_pyfunc.sh` — AST-classified dual-paradigm Python RLVR (`Iterative` vs `Functional`) on `Qwen2.5-1.5B` and `verl`.
+- `eval_ppl.py` / `eval_env.py` / `bench_train.py` / `chat.py` — perplexity, greedy task eval, throughput/MFU benchmarking, and interactive REPL.
 
-**README.md is the source of truth** for CLI commands/flags for every stage (including the CPU
-smoke-test walkthrough using `tests/fixtures/`) — consult it and each script's `argparse` block
-rather than duplicating commands here.
+**README.md** and each script's `argparse` block are the source of truth for CLI commands/flags.
 
 ### Tests
 
@@ -103,31 +89,8 @@ rather than duplicating commands here.
   which is git-ignored along with `results*/` and `*.pth`. Build real data with
   `datatools.prepare`, or generate synthetic task data with `envs.generate_data`; the committed
   `tests/fixtures/*.jsonl` are enough for a CPU smoke of every stage.
-  - **Small run records are committed under `records/`** (the formal pretrain, the H800 benchmarks,
-    the ablation, the corpus build reports, the first post-training round on a 4090), laid out like
-    `results/` so `analyze_runs.py` reads them; `records/README.md` says what each file is, and
-    `records/posttrain_v1/summarize.py` recomputes every post-training number in `docs/experiments.md`. Records written on a machine that must not be
-    named publicly are redacted (absolute paths made relative, hostname `redacted`).
-  - **Weights, tokenized corpora and raw records live in two private artifact repos** with the same
-    content: ModelScope `irroca/whetstone-artifacts` (folders) and GitHub `irroca/whetstone-artifacts`
-    (releases). `docs/artifacts.md` lists every file: what it is, what reads it, when it is needed.
-    `scripts/fetch_artifacts.sh <group>` downloads, checks each file against the group's
-    `SHA256SUMS` and puts it back under `results/` / `datasets/`. It defaults to ModelScope because
-    GitHub release downloads run at 70–150 KB/s from China and drop. The GitHub path resumes with
-    `curl -C - --fail`: `gh release download` restarts a file from zero, and `gh api` appends an
-    error response to the partial file. `SHA256SUMS` and `README.md` are always fetched whole, since
-    a stale shorter copy would be "resumed". Every file that `SHA256SUMS` lists and the requested
-    patterns match must be present: neither store reports a requested file it lacks. A new artifact gets a group
-    `<stage>-v<N>` with its own `README.md` and `SHA256SUMS`, a section in `docs/artifacts.md`, and a
-    branch in the fetch script; an unlabeled `.pth` in a bucket is how runs get mixed up.
-- **`tokenizer/zh_6400/` is a legacy tokenizer**, committed so the CPU tests and smoke runs work
-  (vocab 6400, bos `<s>`, eos `</s>`, pad `<unk>`). It was trained on Chinese only and compresses
-  code at 2.23 chars/token against 4.00 for English prose. **The formal tokenizer is
-  `tokenizer/v1_32k/`** (vocab 32768, same specials and chat template, digits split): the ablation's
-  v32k, kept as evaluated rather than retrained on the formal corpus. The formal mixture is
-  `configs/mixture_v2.json` (zh 20%, 10B tokens counted in v1_32k); `docs/status.md` §4 step 4 has
-  the ablation behind both. **Checkpoints do not survive a tokenizer change** —
-  `resolve_model_config` raises on a `vocab_size` mismatch, which is intended.
+  - **Lightweight reproducible run records are committed under `records/`** (`v5_summary/`, `v5_whitebox/`, `v5_qwen_code/`, `composition_pilot/`, `v4_transfer/`, `v3_pilot/`); `records/README.md` indexes each folder, `records/composition_pilot/summarize.py` & `records/v3_pilot/rl/summarize.py` recompute pilot tables offline, and `scripts/summarize_all_v5.py` / `scripts/summarize_phase1_v5.py` rebuild the v5 summaries from `results/`. Records from private hosts should be sanitized via `python3 scripts/redact_records.py <dir>`.
+- **`tokenizer/zh_6400/` is kept for CPU tests and fixtures**, while formal 99.5M (`mixture_v2`) and 645M (`configs/mixture_v3.json` / `configs/whetstone_645m.json`) training runs use `tokenizer/v1_32k/` (vocab 32768, single-digit split). **Checkpoints do not survive a tokenizer change** — `resolve_model_config` raises on a `vocab_size` mismatch, which is intended.
 - **`chat.py` is an interactive REPL** (`input()`), so pipe input for non-interactive runs, e.g.
  `printf 'question\nquit\n' | python3 chat.py --save_dir results --model_mode 1 --device cpu`.
  `--model_mode` selects the checkpoint: 0=`pretrain*.pth`, 1=`sft*.pth`, 2=`distill*.pth`,
@@ -329,27 +292,14 @@ rather than duplicating commands here.
     cross-entropy that upcast the whole logits tensor to fp32 and back-propagated an fp32
     gradient of the same size: 14% of a step at vocab 32768 on an H800.
   - RoPE is real-valued (cos/sin pairs) on purpose: Inductor generates no kernels for complex
-    operators, and the complex form ran as a chain of eager kernels (5% of a step).
-    `docs/status.md` §3.3 has the full H800 profile and the gain of each change.
+    operators, and the complex form ran as a chain of eager kernels.
 - **`bench_train.py`** times the real pretraining step on random ids over `--batch_sizes` ×
   `--compile` × `--attention_backends` and reports tok/s, peak memory, TFLOPS and MFU
   (`--peak_tflops`), plus whether the training forward reaches the flash and the cuDNN attention
-  kernels on CUDA. `probes.py` is also a CLI that runs the three probes on any checkpoint against
-  a `prepare` holdout.
-- **`scripts/autodl/` launches the formal run on an AutoDL instance**: upload from a Mac, verify,
-  CPU preflight, then bench, trial and the formal run (order in `docs/status.md` §4 step 6).
-  `posttrain.sh` (started by `start_posttrain.sh`) runs post-training: data, SFT from
-  `results/pretrain_v2/pretrain_final.pth`, then one GRPO run per `VARIANTS` × `SEEDS` from that
-  SFT policy, each scored by `eval_env.py` on dev and test. Finished stages are skipped on a
-  rerun; an unfinished GRPO run is moved aside (`*.unfinished.<time>`), since `grpo.py` cannot
-  resume and its metrics file appends.
-  - The instance-side scripts source `env.sh`, which sets `OMP_NUM_THREADS` from
-    `/sys/fs/cgroup/cpu.max`. The instance reports the host's 176 cores, and at the no-GPU 0.5
-    CPU torch's 91 threads made one update of a 2M model take 188 s instead of 1.4 s. It also
-    sets `PYTHONUNBUFFERED=1`: the logs are files, and block buffering held back every line.
-  - The no-GPU instance has 2GB, so `preflight.sh` trains on `val.bin` and probes shortened
-    documents. Pointing it at `train.bin` gets it killed: no window length fits, since fp32 logits
-    over the 32k vocabulary and the sampler's permutation trade off against each other.
+  kernels on CUDA (`records/v3_pilot/l40_mfu_bench/` stores the 645M L40 results).
+- **`launch_645m.py`** manages the single-host 4×L40 DDP queue (`distributed_train.py` + `pretrain.py`)
+  for `configs/whetstone_645m.json` and `datasets/mixture_v3`: checks GPU availability, corpus receipts,
+  and `layout.json` consistency before launching or resuming `results/pretrain_v3/latest_checkpoint.pth`.
 - **`eval_ppl.py` wraps text pretrain-style** (`bos_token + text + eos_token`, matching
   `dataset.PretrainDataset`) before tokenizing, so PPL is computed on the same input distribution
   the model was trained on — don't strip that wrapping when touching `calculate_ppl`.
@@ -369,8 +319,7 @@ rather than duplicating commands here.
     500-item greedy eval ~20x faster. `max_rows` bounds the prefill logits (128 × 71 × 32768 fp32
     ≈ 1.2GB). Don't pad prompts to batch them: padding would shift every position.
   - **Large rollout batches need `--micro_batch_size`.** The training-side forwards take the
-    whole batch at once otherwise: 32 prompts × 8 pushed a 48GB Mac into swap at 22–153 s a step,
-    while `--micro_batch_size 32` ran at ~9 s a step (`records/posttrain_mac_smoke/grpo_timing_b32/`).
+    whole batch at once otherwise, pushing host memory on smaller machines.
   - Token ids returned by `generate` are produced under `inference_mode` and **must be cloned**
     before they feed a training forward pass, or embedding backward raises on the saved index
     tensor. `rollout.generate_group` already does this.
@@ -400,12 +349,7 @@ rather than duplicating commands here.
     chat template inserts its default system prompt, and the cold start trains on a prompt GRPO
     never shows. `SFTDataset` honours each turn's `role` (parity only when it is missing);
     `tests/test_rollout.py` asserts the prefix equality for both datasets.
-  - **Held-out sets must be excluded explicitly.** 1–2 digit +/− has ~15k distinct problems and
-    draws a one-digit operand half the time: drawn independently, a 4000-row SFT set holds 55% of
-    a 500-row eval set's questions. `generate_data --exclude <task files>` drops them and
-    `--distinct` dedups an eval set; `scripts/arith_data.sh` builds test (reported once), dev
-    (watched, used for selection) and SFT / DPO / GRPO-prompt files without either, from fixed
-    seeds, so every machine regenerates identical files.
+  - **Held-out sets must be excluded explicitly.** When generating synthetic tasks (`envs.generate_data` or `plan_tasks.py` / `envs/pyfunc_compose.py`), exclude eval items and check family splits (`--distinct`, disjoint OOD families, frozen SHA-256 manifests).
   - **`eval_env.py` scores any checkpoint on a task file** the way GRPO's `eval_accuracy` does
     (greedy, same parsing), broken down by `--group_by` metadata (default `op,n_digits`). Use it
     for SFT-only / DPO-only baselines and the final test numbers.
@@ -413,12 +357,10 @@ rather than duplicating commands here.
     one, and the SFT policy already ranks 100% of those correctly (by 51 nats), so DPO on them either does nothing
     (lr 1e-6) or widens margins until the format breaks (lr 1e-5: dev 0.000). `mine_pairs.py` samples the policy and pairs a
     correct completion with a wrong one from mixed groups; it is the only pair source that gave DPO anything to learn.
-    Watch ranking accuracy, not loss. Numbers in `docs/experiments.md`, records in `records/posttrain_v2/`.
+    Watch ranking accuracy, not loss.
   - **Redact records before committing runs from a machine that must not be named:** `python3 scripts/redact_records.py
     <dir>` (hostname and absolute paths; exits 1 if any identifier is left).
-  - **Training is not bitwise reproducible on MPS**: two identical SFT runs (same seed and data)
-    scored 0.618 and 0.650 on the 500-item dev set. Compare GRPO variants from one SFT checkpoint
-    and over several seeds; `scripts/autodl/posttrain.sh` does both.
+  - **Training is not bitwise reproducible on MPS**: compare GRPO variants from one SFT checkpoint and over several seeds.
 - **`model.generate`/`_stream_generate` supports batch>1 with per-row EOS**: each row tracks its
   own `finished` flag; once a row hits `eos_token_id` it emits that real EOS token on the hit step
   and `pad_token_id` on every step after, while other rows keep generating until they finish or

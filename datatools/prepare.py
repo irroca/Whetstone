@@ -30,7 +30,8 @@ from cross-source overlap and from our own synthetic data.
 ``sources/<name>.jsonl.done.json`` beside its file, recording its report, the
 file's size and what it was pulled with (source settings, budget, tokenizer).
 A rerun reuses every source whose record still matches and pulls the others
-from their start, so a crash costs the source in progress, not the run. Only
+from their start. Streaming HF sources pinned to a commit also checkpoint the
+cursor every 32M tokens and rebuild exact dedup from the local partial on resume. Only
 one run may write an output directory at a time, since two truncate each
 other's files: a second one exits instead of starting.
 
@@ -56,7 +57,9 @@ import atexit
 import hashlib
 import json
 import os
+import re
 import sys
+import time
 import traceback
 from collections import Counter
 from dataclasses import asdict, dataclass, field
@@ -76,9 +79,11 @@ from .records import (
     write_jsonl,
 )
 from .split import HOLDOUT, TRAIN, VAL, assign_split
-from .tokenize_corpus import tokenizer_fingerprint
+from .tokenize_corpus import MAX_BATCH_CHARS, tokenizer_fingerprint
 
 TOKENIZE_BATCH = 256
+CHECKPOINT_TOKENS = 32_000_000
+CURSOR_SUFFIX = ".cursor.json"
 PROJECTED_READ_AHEAD = 64 * 1024
 LOCK_NAME = ".prepare.lock"
 DONE_SUFFIX = ".done.json"
@@ -241,13 +246,42 @@ def iter_raw(source: SourceSpec) -> Iterator[dict]:
             yield record.data
         return
 
-    from datasets import load_dataset  # imported lazily: tests run offline
+    yield from _hf_dataset(source)
 
+
+def _hf_dataset(source):
+    from datasets import load_dataset  # imported lazily: tests run offline
+    if threads := os.environ.get("WHETSTONE_ARROW_THREADS"):
+        import pyarrow
+        pyarrow.set_cpu_count(int(threads))
+        pyarrow.set_io_thread_count(int(threads))
     options = hf_load_options(source.hf or {})
     path = options.pop("path")
-    dataset = load_dataset(path, **options)
-    for row in dataset:
-        yield dict(row)
+    return load_dataset(path, **options)
+
+
+def _source_digest(text: str) -> bytes:
+    return hashlib.blake2b(normalize_text(text).encode("utf-8"), digest_size=16).digest()
+
+
+def _resume_stream(dataset, path, fingerprint, seen_digests):
+    """Only bytes durable before the saved HF cursor belong to the checkpoint."""
+    try:
+        with open(path + CURSOR_SUFFIX, encoding="utf-8") as f:
+            cursor = json.load(f)
+        if cursor["fingerprint"] != fingerprint or os.path.getsize(path) < cursor["bytes"]:
+            return None
+    except FileNotFoundError:
+        return None
+    report = SourceReport.from_dict(cursor["report"])
+    print(f"    {report.name}: restoring {report.tokens:,} tokens, rebuilding local dedup", flush=True)
+    with open(path, "r+b") as partial:
+        partial.truncate(cursor["bytes"])
+    seen_digests.update(_source_digest(row.text) for row in read_jsonl(path))
+    if len(seen_digests) != report.documents:
+        raise ValueError(f"{path}: partial document count disagrees with checkpoint")
+    dataset.load_state_dict(cursor["state"])
+    return report
 
 
 def where_mismatch(raw: dict, where: dict) -> Optional[str]:
@@ -318,11 +352,26 @@ def prepare_source(
     # 18% keep rate when 89% of its rows pass.
     buffer: list[tuple[dict, str, tuple[int, Counter, int]]] = []
     buffered_chars = 0
-    next_progress = progress_every
+    stream = iter_raw(source)
+    fingerprint = None
     handle = None
     if out_path:
         os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
-        handle = open(out_path, "w", encoding="utf-8")
+        hf = source.hf or {}
+        resumed = None
+        if hf.get("streaming", True) and re.fullmatch(r"[0-9a-f]{40}", hf.get("revision") or ""):
+            import datasets
+            stream = _hf_dataset(source)
+            fingerprint = {**source_fingerprint(spec, source, tokenizer), "datasets": datasets.__version__}
+            resumed = _resume_stream(stream, out_path, fingerprint, seen_digests)
+            if resumed:
+                report = resumed
+            elif os.path.exists(out_path + CURSOR_SUFFIX):
+                os.remove(out_path + CURSOR_SUFFIX)
+        handle = open(out_path, "a" if resumed else "w", encoding="utf-8")
+    next_progress = report.documents + progress_every
+    next_checkpoint = report.tokens + CHECKPOINT_TOKENS
+    started, previous_tokens = time.monotonic(), report.tokens
 
     def flush() -> bool:
         """Tokenize and emit the buffer. Returns True when the budget is met."""
@@ -345,7 +394,7 @@ def prepare_source(
             buffer, buffered_chars = [], 0
 
     try:
-        for raw in iter_raw(source):
+        for raw in stream:
             if source.max_records is not None and report.seen >= source.max_records:
                 break
             report.seen += 1
@@ -366,9 +415,7 @@ def prepare_source(
                 report.rejected[reason] += 1
                 continue
 
-            digest = hashlib.blake2b(
-                normalize_text(text).encode("utf-8"), digest_size=16
-            ).digest()
+            digest = _source_digest(text)
             if digest in seen_digests:
                 report.exact_duplicates += 1
                 continue
@@ -381,14 +428,27 @@ def prepare_source(
             # tokens remain. Flushing from then on bounds over-reading to about
             # one document instead of a whole batch (256 books for a 7-book budget).
             remaining = report.target_tokens - report.tokens
-            if (len(buffer) >= TOKENIZE_BATCH or buffered_chars >= remaining) and flush():
+            if (len(buffer) >= TOKENIZE_BATCH or buffered_chars >= min(remaining, MAX_BATCH_CHARS)) and flush():
                 return report
+            checkpoint_due = fingerprint is not None and report.tokens >= next_checkpoint
+            if checkpoint_due:
+                # Save only right after a flush: dataset.state_dict() must describe
+                # exactly the rows whose output and report are already durable.
+                handle.flush()
+                os.fsync(handle.fileno())
+                write_json_atomic(out_path + CURSOR_SUFFIX, {
+                    "fingerprint": fingerprint, "report": report.to_dict(),
+                    "bytes": os.fstat(handle.fileno()).st_size, "state": stream.state_dict(),
+                })
+                next_checkpoint = report.tokens + CHECKPOINT_TOKENS
             # Documents arrive a tokenization batch at a time, so test for crossing
             # the next multiple rather than for landing on one.
-            if progress_every and report.documents >= next_progress:
+            if progress_every and (report.documents >= next_progress or checkpoint_due):
+                speed = (report.tokens - previous_tokens) / max(time.monotonic() - started, 1e-9)
                 print(
                     f"    {source.name}: {report.documents} docs, "
-                    f"{report.tokens / 1e6:.1f}M/{report.target_tokens / 1e6:.1f}M tokens",
+                    f"{report.tokens / 1e6:.1f}M/{report.target_tokens / 1e6:.1f}M tokens "
+                    f"({speed:,.0f} tok/s)",
                     flush=True,
                 )
                 next_progress = (report.documents // progress_every + 1) * progress_every
@@ -451,6 +511,8 @@ def pull_source(
         "bytes": os.path.getsize(out_path),
         "report": report.to_dict(),
     })
+    if os.path.exists(partial + CURSOR_SUFFIX):
+        os.remove(partial + CURSOR_SUFFIX)
     return report
 
 
@@ -497,9 +559,10 @@ def finalize(
     out_dir: str,
     eval_index: Optional[EvalIndex],
     lcs_threshold: Optional[float] = None,
+    progress_every: int = 0,
 ) -> dict:
     """Single streaming pass: decontaminate, assign splits, write the three files."""
-    from .decontaminate import lcs_ratio, match_record
+    from .decontaminate import screen_record
 
     handles = {
         name: open(os.path.join(out_dir, f"{name}.jsonl"), "w", encoding="utf-8")
@@ -509,21 +572,23 @@ def finalize(
     contaminated = 0
     rescued = 0
     hits: Counter = Counter()
+    started, processed = time.monotonic(), 0
     try:
         for path in source_paths:
             for record in read_jsonl(path):
+                processed += 1
+                if progress_every and processed % progress_every == 0:
+                    rate = processed / max(time.monotonic() - started, 1e-9)
+                    print(f"    finalize {os.path.basename(path)}: {processed:,} docs read "
+                          f"({rate:,.1f} docs/s)", flush=True)
                 if eval_index is not None:
-                    match = match_record(record.data, eval_index)
+                    match, cleared = screen_record(record.data, eval_index, lcs_threshold)
+                    rescued += int(cleared)
                     if match is not None:
-                        part, hit = match
-                        if lcs_threshold is not None and (
-                            lcs_ratio(part, eval_index.items[hit], eval_index.n) < lcs_threshold
-                        ):
-                            rescued += 1
-                        else:
-                            contaminated += 1
-                            hits[hit] += 1
-                            continue
+                        _, hit = match
+                        contaminated += 1
+                        hits[hit] += 1
+                        continue
                 name = assign_split(
                     record_text(record.data),
                     spec.val_fraction,
@@ -662,6 +727,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="Multiply total_tokens, e.g. 0.01 for a quick pipeline check",
     )
     parser.add_argument("--progress_every", type=int, default=0, help="Docs between progress lines")
+    parser.add_argument("--require_full", action="store_true", help="Fail immediately if a source runs out early")
     parser.add_argument(
         "--probe",
         type=int,
@@ -727,6 +793,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(f"    {source.name}: finished by an earlier run ({report.tokens:,} tokens), reused")
         reports.append(report)
         paths.append(out_path)
+        if args.require_full and report.tokens < report.target_tokens:
+            print(render_sources(reports), file=sys.stderr)
+            print(f"{source.name}: incomplete source, stopping before split", file=sys.stderr)
+            return 1
 
     print(render_sources(reports))
 
@@ -746,7 +816,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         )
         print(f"\nindexed {len(eval_index)} eval items for decontamination")
     split_info = finalize(
-        spec, paths, args.out_dir, eval_index, decon.get("lcs_threshold")
+        spec, paths, args.out_dir, eval_index, decon.get("lcs_threshold"),
+        progress_every=max(250_000, args.progress_every) if args.progress_every else 0,
     )
     print(f"splits: {split_info['counts']}, contaminated removed: {split_info['contaminated_removed']}")
     for match in split_info["top_matches"][:5]:

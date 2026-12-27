@@ -42,7 +42,7 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Iterable, Optional, Sequence
+from typing import Iterable, Iterator, Optional, Sequence
 
 from .records import (
     TASK,
@@ -153,7 +153,8 @@ class EvalIndex:
 
     n: int = DEFAULT_N
     min_gram: int = MIN_GRAM
-    gram_to_item: dict[tuple[str, ...], int] = field(default_factory=dict)
+    # Most grams are unique. Allocate a list only when different items share a gram.
+    gram_to_item: dict[tuple[str, ...], int | list[int]] = field(default_factory=dict)
     gram_sizes: set[int] = field(default_factory=set)
     short_items: dict[str, int] = field(default_factory=dict)
     items: list[str] = field(default_factory=list)
@@ -171,25 +172,40 @@ class EvalIndex:
         size = min(len(units), self.n)
         self.gram_sizes.add(size)
         for start in range(len(units) - size + 1):
-            self.gram_to_item.setdefault(tuple(units[start : start + size]), item_id)
+            gram = tuple(units[start : start + size])
+            existing = self.gram_to_item.setdefault(gram, item_id)
+            if isinstance(existing, list):
+                if existing[-1] != item_id:
+                    existing.append(item_id)
+            elif existing != item_id:
+                self.gram_to_item[gram] = [existing, item_id]
 
     def match(self, text: str) -> Optional[int]:
         """Id of an eval item overlapping ``text``, else None."""
+        return next(self.candidates(text), None)
+
+    def candidates(self, text: str) -> Iterator[int]:
+        """Each overlapping eval id once, including collisions on a single gram."""
         units = text_units(normalize_text(text, casefold=True))
         if not units:
-            return None
+            return
+        seen = set()
         if self.short_items:
             hit = self.short_items.get(" ".join(units))
             if hit is not None:
-                return hit
+                yield hit
+                seen.add(hit)
         for size in sorted(self.gram_sizes):
             if len(units) < size:
                 continue
             for start in range(len(units) - size + 1):
                 hit = self.gram_to_item.get(tuple(units[start : start + size]))
-                if hit is not None:
-                    return hit
-        return None
+                if hit is None:
+                    continue
+                for item_id in hit if isinstance(hit, list) else (hit,):
+                    if item_id not in seen:
+                        yield item_id
+                        seen.add(item_id)
 
     def __len__(self) -> int:
         return len(self.items)
@@ -241,13 +257,28 @@ def match_record(record: dict, index: EvalIndex) -> Optional[tuple[str, int]]:
     assistant turn that reproduces a benchmark answer is contamination even
     though the whole conversation is a different string.
     """
+    return screen_record(record, index, None)[0]
+
+
+def screen_record(
+    record: dict,
+    index: EvalIndex,
+    lcs_threshold: Optional[float],
+) -> tuple[Optional[tuple[str, int]], bool]:
+    """Return (first confirmed overlap, rescued by LCS) for a whole record.
+
+    A weak first hit must not mask stronger evidence in the same or a later
+    field. Count a rescue only after exhausting all distinct candidates.
+    """
+    found = False
     for part in record_parts(record):
         if not part.strip():
             continue
-        hit = index.match(part)
-        if hit is not None:
-            return part, hit
-    return None
+        for hit in index.candidates(part):
+            found = True
+            if lcs_threshold is None or lcs_ratio(part, index.items[hit], index.n) >= lcs_threshold:
+                return (part, hit), False
+    return None, found
 
 
 @dataclass
@@ -288,16 +319,13 @@ def decontaminate(
     )
     kept: list[dict] = []
     for record in records:
-        match = match_record(record, index)
+        match, rescued = screen_record(record, index, lcs_threshold)
+        report.ngram_hits += int(match is not None or rescued)
+        report.lcs_rescued += int(rescued)
         if match is None:
             kept.append(record)
             continue
         text, hit = match
-        report.ngram_hits += 1
-        if lcs_threshold is not None and lcs_ratio(text, index.items[hit], index.n) < lcs_threshold:
-            report.lcs_rescued += 1
-            kept.append(record)
-            continue
         report.removed += 1
         if len(report.examples) < 5:
             report.examples.append(

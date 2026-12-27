@@ -1,0 +1,19 @@
+{
+  "source": "report.json",
+  "sha256": "c585f16829de25b69ba58ff8fbd14acd3910a4be098e86f9be277ef7ad591963",
+  "output": "trajectory.png",
+  "size_px": [
+    2268,
+    972
+  ],
+  "dpi": 180,
+  "matplotlib": "3.10.8",
+  "points": [
+    0,
+    100,
+    300,
+    600
+  ],
+  "intervals": "paired-question percentile bootstrap, n=256",
+  "display": "Raw means at checkpoints. Segments are visual guides. No smoothed or imputed values."
+}

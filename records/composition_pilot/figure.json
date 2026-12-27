@@ -1,0 +1,15 @@
+{
+  "inputs": {
+    "report.json": "66ba88e18ad2b3c783f263610debed11a22dbef25f59768fe957d4381cd7c3c2",
+    "replications.json": "b2bcb3015cc0161800e5180531c7c5355aeea1833df4521cd3a6b62cc2a446e6"
+  },
+  "size_px": [
+    2208,
+    896
+  ],
+  "dpi": 160,
+  "matplotlib": "3.10.8",
+  "resamples": 2000,
+  "seed": 2026,
+  "display": "Unsmoothed dev estimates. C is split_explore minus joint on strict CPT arms."
+}

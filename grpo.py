@@ -211,6 +211,8 @@ def main():
     parser.add_argument("--policy_path", type=str, required=True, help="Init policy (usually SFT)")
     parser.add_argument("--ref_path", type=str, default=None, help="Frozen KL reference; default=policy_path")
     parser.add_argument("--rl_steps", type=int, default=20, help="Number of policy updates")
+    parser.add_argument("--snapshot_steps", type=int, nargs="+", default=[],
+                        help="Keep weights with architecture sidecars at these rollout steps")
     parser.add_argument("--group_size", type=int, default=4, help="Rollouts sampled per prompt (G)")
     parser.add_argument("--max_new_tokens", type=int, default=96)
     parser.add_argument("--temperature", type=float, default=1.0)
@@ -249,6 +251,12 @@ def main():
     parser.add_argument("--metrics_path", type=str, default="", help="Default: {save_dir}/grpo_metrics.jsonl")
     args = parser.parse_args()
 
+    if any(s < 1 or s > args.rl_steps for s in args.snapshot_steps):
+        raise ValueError("snapshot steps must lie within [1, rl_steps]")
+    snapshots = {s: os.path.join(args.save_dir, f"grpo_step{s}") for s in args.snapshot_steps}
+    for prefix in snapshots.values():
+        if os.path.exists(prefix + ".pth") or os.path.exists(prefix + ".config.json"):
+            raise FileExistsError(f"Use a fresh --save_dir to preserve {prefix}")
     os.makedirs(args.save_dir, exist_ok=True)
     set_seed(args.seed)
     metrics_path = args.metrics_path or os.path.join(args.save_dir, "grpo_metrics.jsonl")
@@ -346,7 +354,7 @@ def main():
     rng = torch.Generator().manual_seed(args.seed)
     for step in range(1, args.rl_steps + 1):
         started = time.time()
-        lr = get_lr(step, args.rl_steps, args.learning_rate)
+        lr = get_lr(step, args.rl_steps, args.learning_rate, args.warmup_ratio)
         for pg in optimizer.param_groups:
             pg["lr"] = lr
 
@@ -358,29 +366,35 @@ def main():
         else:
             tasks = env.sample(args.batch_size)
 
-        rollouts = run_rollouts(
-            policy,
-            tokenizer,
-            env,
-            tasks,
-            group_size=args.group_size,
-            max_new_tokens=args.max_new_tokens,
-            temperature=args.temperature,
-            top_p=args.top_p,
-            device=args.device,
-            truncated_reward=args.truncated_reward,
-        )
+        # Sample and recompute policy probabilities at the same precision.
+        with ctx:
+            rollouts = run_rollouts(
+                policy,
+                tokenizer,
+                env,
+                tasks,
+                group_size=args.group_size,
+                max_new_tokens=args.max_new_tokens,
+                temperature=args.temperature,
+                top_p=args.top_p,
+                device=args.device,
+                truncated_reward=args.truncated_reward,
+            )
         record = {"step": step, "lr": lr, **rollout_stats(rollouts)}
         if sampler is not None:
             sampler.update(rollouts)
             record.update({f"cur_w[{name}]": round(w, 4) for name, w in sampler.weights().items()})
 
+        keep = ~zero_variance_groups(torch.stack([r.reward_tensor for r in rollouts]))
+        informative = select_rollouts(rollouts, keep)
+        record["informative_groups"] = len(informative)
+        record["informative_tokens"] = int(sum(r.completion_mask.sum() for r in informative))
         dropped = []
         if args.filter_zero_variance:
-            keep = ~zero_variance_groups(torch.stack([r.reward_tensor for r in rollouts]))
             dropped = select_rollouts(rollouts, ~keep)
-            rollouts = select_rollouts(rollouts, keep)
+            rollouts = informative
         record["groups_used"] = len(rollouts)
+        record["optimizer_steps"] = args.ppo_epochs if rollouts else 0
         # ``entropy`` below covers only the groups the update used. This one covers every group
         # sampled, from the weights the batch was sampled with, so a filtered run can be compared
         # with an unfiltered one.
@@ -424,9 +438,11 @@ def main():
 
         record["entropy_all"] = entropy_sum / max(entropy_tokens, 1.0)
 
-        # Completion tokens, not prompt tokens: the prompt is re-read every
-        # rollout, so counting it would make throughput look better than it is.
-        recorder.add_tokens(sum(int(r.completion_mask.sum()) for r in rollouts))
+        # Dropped groups still cost generation. Both masks include a generated
+        # EOS and exclude the prompt and any padding. Count each sample once.
+        record["sampled_tokens"] = int(entropy_tokens)
+        record["updated_tokens"] = int(batch.n_tokens) if rollouts else 0
+        recorder.add_tokens(record["sampled_tokens"])
 
         record["sec"] = round(time.time() - started, 2)
         if args.eval_every and (step % args.eval_every == 0 or step == args.rl_steps):
@@ -448,10 +464,13 @@ def main():
             for example in decode_examples(rollouts, limit=1):
                 print(f"  sample[{example['question']}={example['gold']}]: {example['completion']!r}")
 
+        if step in snapshots:
+            save_final_weights(snapshots[step] + ".pth", policy, args.lm_config)
         if args.save_step and step % args.save_step == 0:
             save_checkpoint(
                 f"{args.save_dir}/latest_checkpoint.pth",
                 policy, optimizer, scaler, 0, step, step, record["loss"], args.lm_config,
+                warmup_ratio=args.warmup_ratio,
             )
 
     final_path = f"{args.save_dir}/grpo_final.pth"

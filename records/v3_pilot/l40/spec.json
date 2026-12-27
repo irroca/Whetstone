@@ -1,0 +1,199 @@
+{
+  "name": "v3-preflight-64M",
+  "tokenizer": "./tokenizer/v1_32k",
+  "total_tokens": 64000000,
+  "seed": 0,
+  "val_fraction": 0.005,
+  "holdout_fraction": 0.005,
+  "decontaminate": {
+    "against": [
+      "datasets/eval/gsm8k.jsonl",
+      "datasets/eval/humaneval.jsonl",
+      "datasets/eval/math500.jsonl",
+      "datasets/eval/mbpp.jsonl",
+      "datasets/eval/mmlu.jsonl",
+      "datasets/eval/tal_scq5k_cn.jsonl",
+      "datasets/eval/tal_scq5k_en.jsonl"
+    ],
+    "n": 13,
+    "lcs_threshold": 0.6
+  },
+  "sources": [
+    {
+      "name": "zh_web",
+      "weight": 0.2,
+      "note": "FineWeb2-HQ Chinese. Only read the text field to avoid downloading embeddings. Keep v2 Chinese share and tokenizer for continuity.",
+      "hf": {
+        "path": "epfml/FineWeb2-HQ",
+        "name": "cmn_Hani",
+        "split": "train",
+        "columns": [
+          "text"
+        ],
+        "revision": "c0c06e94fd3a44ae9e802b2b0fc533817601eb5e"
+      },
+      "text_field": "text",
+      "filters": {
+        "min_chars": 200,
+        "max_chars": 100000,
+        "min_cjk_ratio": 0.5,
+        "max_digit_ratio": 0.3,
+        "max_symbol_ratio": 0.3,
+        "max_repetition": 0.3,
+        "max_duplicate_lines": 0.3
+      }
+    },
+    {
+      "name": "en_web",
+      "weight": 0.3,
+      "note": "FineWeb-Edu. The 100BT sample leaves room after filtering for 9.6B local tokens.",
+      "hf": {
+        "path": "HuggingFaceFW/fineweb-edu",
+        "name": "sample-100BT",
+        "split": "train",
+        "columns": [
+          "text"
+        ],
+        "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9"
+      },
+      "text_field": "text",
+      "filters": {
+        "min_chars": 200,
+        "max_chars": 100000,
+        "min_latin_ratio": 0.5,
+        "max_digit_ratio": 0.3,
+        "max_symbol_ratio": 0.3,
+        "max_repetition": 0.3,
+        "max_duplicate_lines": 0.3,
+        "min_mean_word_length": 3.0,
+        "max_mean_word_length": 10.0
+      }
+    },
+    {
+      "name": "code",
+      "weight": 0.2,
+      "note": "Common Pile Stack V2 Edu. Shards are language-ordered, with Markdown first. Restrict to the Python region and verify metadata.language for every record.",
+      "hf": {
+        "path": "common-pile/stackv2_edu_filtered",
+        "split": "train",
+        "data_files": [
+          "stack-edu-0073.json.gz",
+          "stack-edu-0074.json.gz",
+          "stack-edu-0075.json.gz",
+          "stack-edu-0076.json.gz",
+          "stack-edu-0077.json.gz",
+          "stack-edu-0078.json.gz",
+          "stack-edu-0079.json.gz",
+          "stack-edu-0080.json.gz",
+          "stack-edu-0081.json.gz",
+          "stack-edu-0082.json.gz",
+          "stack-edu-0083.json.gz",
+          "stack-edu-0084.json.gz"
+        ],
+        "revision": "c354dbe88469a1153e97c6a63ac50591849654de"
+      },
+      "text_field": "text",
+      "filters": {
+        "min_chars": 100,
+        "max_chars": 60000,
+        "max_digit_ratio": 0.3,
+        "max_symbol_ratio": 0.6,
+        "max_repetition": null,
+        "max_duplicate_lines": 0.5
+      },
+      "where": {
+        "metadata.language": "Python"
+      }
+    },
+    {
+      "name": "math",
+      "weight": 0.2,
+      "note": "FineMath 4+ with the v2 filtering rules.",
+      "hf": {
+        "path": "HuggingFaceTB/finemath",
+        "name": "finemath-4plus",
+        "split": "train",
+        "columns": [
+          "text"
+        ],
+        "revision": "e92b25a616738fe95dc186b64dfb19f9c8525594"
+      },
+      "text_field": "text",
+      "filters": {
+        "min_chars": 100,
+        "max_chars": 100000,
+        "max_digit_ratio": 0.4,
+        "max_symbol_ratio": 0.5,
+        "max_repetition": 0.4,
+        "max_duplicate_lines": 0.4
+      }
+    },
+    {
+      "name": "infiwebmath",
+      "weight": 0.05,
+      "note": "InfiWebMath 4+ adds a second math source without stacking the overlapping FineMath 3+ and 4+ slices.",
+      "hf": {
+        "path": "HuggingFaceTB/finemath",
+        "name": "infiwebmath-4plus",
+        "split": "train",
+        "columns": [
+          "text"
+        ],
+        "revision": "e92b25a616738fe95dc186b64dfb19f9c8525594"
+      },
+      "text_field": "text",
+      "filters": {
+        "min_chars": 100,
+        "max_chars": 100000,
+        "max_digit_ratio": 0.4,
+        "max_symbol_ratio": 0.5,
+        "max_repetition": 0.4,
+        "max_duplicate_lines": 0.4
+      }
+    },
+    {
+      "name": "books",
+      "weight": 0.02,
+      "note": "Common Pile Project Gutenberg, English subset.",
+      "hf": {
+        "path": "common-pile/project_gutenberg",
+        "split": "train",
+        "revision": "01dc90a5002f8977c7fb03a372c14bca29c65cf1"
+      },
+      "text_field": "text",
+      "where": {
+        "metadata.language": "en"
+      },
+      "filters": {
+        "min_chars": 1000,
+        "max_chars": 2000000,
+        "min_latin_ratio": 0.5,
+        "max_digit_ratio": 0.2,
+        "max_symbol_ratio": 0.2,
+        "max_repetition": 0.4,
+        "max_duplicate_lines": 0.3
+      }
+    },
+    {
+      "name": "synthetic_textbook",
+      "weight": 0.03,
+      "note": "Cosmopedia v2 synthetic prose.",
+      "hf": {
+        "path": "HuggingFaceTB/smollm-corpus",
+        "name": "cosmopedia-v2",
+        "split": "train",
+        "columns": [
+          "text"
+        ],
+        "revision": "3ba9d605774198c5868892d7a8deda78031a781f"
+      },
+      "text_field": "text",
+      "filters": {
+        "min_chars": 200,
+        "max_chars": 100000,
+        "min_latin_ratio": 0.5,
+        "max_repetition": 0.3
+      }
+    }
+  ]
+}

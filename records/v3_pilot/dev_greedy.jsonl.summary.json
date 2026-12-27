@@ -1,0 +1,51 @@
+{
+  "checkpoint": "results/plan_v3_100m/seed1/mixed/sft/sft_final.pth",
+  "eval_path": "datasets/arith_v3/dev.jsonl",
+  "tokenizer_path": "tokenizer/v1_32k",
+  "out": "results/plan_v3_100m/seed1/mixed/dev_greedy.jsonl",
+  "device": "mps",
+  "dtype": "bfloat16",
+  "seed": 1,
+  "sampling_seed": 913,
+  "limit": 0,
+  "draws": 1,
+  "max_rows": 128,
+  "max_new_tokens": 128,
+  "temperature": 0.0,
+  "top_p": 1.0,
+  "checkpoint_sha256": "8365389d323b823ab3c3ba62f91f7ec28d61be0625d64b7c73c46f40411905c9",
+  "eval_sha256": "9b8d90a0297c9d18fdd5a42e4d1bc833adaf8b16f161f1cc9c1afb6e9b664bbd",
+  "tokenizer_sha256": "fe86bbcc5ddd7e45734d1f11a7d0ea785683493adfbe819e4ab66c11d8b5b2ff",
+  "samples_sha256": "87619fc6f089dfdd97c5a06472c3105bbcdfa5822fb232ac40e3b1d467eecca6",
+  "prompts_sha256": "a26bb15c6fa83a602d00c644872012621fa077d4572a89367816423faa7b27ef",
+  "items": 256,
+  "metrics": {
+    "free": {
+      "correct": 0.90625,
+      "eos": 1.0,
+      "success": 0.90625,
+      "adherent": 1.0,
+      "verified": 0.90625,
+      "generated_tokens": 66.890625,
+      "prefix_tokens": 0.0
+    },
+    "coarse": {
+      "correct": 0.84765625,
+      "eos": 1.0,
+      "success": 0.84765625,
+      "adherent": 1.0,
+      "verified": 0.84765625,
+      "generated_tokens": 38.6953125,
+      "prefix_tokens": 19.0
+    },
+    "fine": {
+      "correct": 0.95703125,
+      "eos": 1.0,
+      "success": 0.95703125,
+      "adherent": 1.0,
+      "verified": 0.95703125,
+      "generated_tokens": 52.1171875,
+      "prefix_tokens": 23.0
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "families": {
+    "dev": {
+      "grid2": 256
+    },
+    "dev_hard": {
+      "grid2_3d": 52,
+      "grid2x3": 52,
+      "grid3": 52,
+      "products": 50,
+      "stores": 50
+    },
+    "ood": {
+      "grid2_3d": 200,
+      "grid2x3": 200,
+      "grid3": 200,
+      "products": 200,
+      "stores": 200
+    },
+    "rl": {
+      "grid2": 20000
+    },
+    "sft": {
+      "grid2": 12000
+    },
+    "test": {
+      "grid2": 2000
+    }
+  },
+  "files": {
+    "dev.jsonl": "c1625b1562dc30ac0e036694ca041629a0ccddf6df73f16e29acc92a2610c4cb",
+    "dev_hard.jsonl": "5c93acbae00bf7b4e8136407387faaf794489e8771d618435aa162cf993e438c",
+    "ood.jsonl": "5b67b49db61601fc2e076d0fb1ed831e3ea22f6f3faa6512f5bcd95f7a7371ab",
+    "rl.jsonl": "6c7cfbc02924c06bc92f2e55b67856a00a834292b327a7d0a7f3a7558be2fe0c",
+    "sft.jsonl": "2355cbb9f4c1afb090a4c40813a1b3292ca2d0ed9bb18e61c3210ae38c0847b5",
+    "sft_tasks.jsonl": "9ca0becbf5001bcabef4009a766c4c0b7d12b7dbc1bd063d6a120c3f67c6138e",
+    "test.jsonl": "ead4aaddb463bddee30f40709f9ebe033729f4a103f5d27d96f48c86b27f5d74"
+  },
+  "paired_splits": [
+    "dev",
+    "dev_hard",
+    "test",
+    "ood"
+  ],
+  "seed": 2026,
+  "sft_plans": {
+    "A": 6000,
+    "B": 6000
+  },
+  "sizes": {
+    "dev": 256,
+    "dev_hard": 256,
+    "ood": 1000,
+    "rl": 20000,
+    "sft": 12000,
+    "test": 2000
+  },
+  "train_families": [
+    "grid2"
+  ],
+  "version": "composition_v1"
+}

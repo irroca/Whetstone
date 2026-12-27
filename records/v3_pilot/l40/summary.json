@@ -1,0 +1,27 @@
+{
+  "run_id": "pretrain_20261221-085309_aead16",
+  "stage": "pretrain",
+  "status": "completed",
+  "finished_at": "2026-12-21T08:56:40",
+  "duration_s": 210.66,
+  "logged_points": 21,
+  "tokens": 10485760,
+  "tokens_per_s": 49776.5,
+  "last": {
+    "epoch": 1,
+    "loss": 7.547855734825134,
+    "lr": 2.9999999999999997e-05,
+    "grad_norm": 0.44002893567085266,
+    "val_epoch": 1,
+    "val_loss": 7.672672986984253,
+    "val_ppl": 2148.817536890954,
+    "val_tokens": 32768,
+    "val_batches": 4
+  },
+  "best": {
+    "loss": 7.5115684270858765,
+    "val_loss": 7.672672986984253,
+    "val_ppl": 2148.817536890954
+  },
+  "steps": 20
+}

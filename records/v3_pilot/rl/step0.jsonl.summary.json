@@ -1,0 +1,67 @@
+{
+  "checkpoint": "results/plan_v3_100m_cuda/seed1/mixed/sft/sft_final.pth",
+  "eval_path": "datasets/arith_v3/dev.jsonl",
+  "tokenizer_path": "tokenizer/v1_32k",
+  "out": "results/plan_v3_100m_cuda/seed1/mixed/dev/step0/samples.jsonl",
+  "device": "cuda",
+  "dtype": "bfloat16",
+  "seed": 1,
+  "sampling_seed": 101,
+  "limit": 0,
+  "draws": 16,
+  "sample_free": true,
+  "max_rows": 32,
+  "max_new_tokens": 128,
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "checkpoint_sha256": "5c78f2062e086cd693ff5d48d95a7cec3aad33ec6f9dc068a48afb03f8031910",
+  "eval_sha256": "9b8d90a0297c9d18fdd5a42e4d1bc833adaf8b16f161f1cc9c1afb6e9b664bbd",
+  "tokenizer_sha256": "fe86bbcc5ddd7e45734d1f11a7d0ea785683493adfbe819e4ab66c11d8b5b2ff",
+  "samples_sha256": "9571c6232d1891a89a13ba11ef62a67faac70b4f767791e83a562ce101391dc3",
+  "prompts_sha256": "a26bb15c6fa83a602d00c644872012621fa077d4572a89367816423faa7b27ef",
+  "items": 256,
+  "metrics": {
+    "free": {
+      "correct": 0.88671875,
+      "eos": 1.0,
+      "success": 0.88671875,
+      "adherent": 1.0,
+      "verified": 0.88671875,
+      "generated_tokens": 66.39453125,
+      "prefix_tokens": 0.0
+    },
+    "coarse": {
+      "correct": 0.71044921875,
+      "eos": 1.0,
+      "success": 0.71044921875,
+      "adherent": 0.998291015625,
+      "verified": 0.7099609375,
+      "generated_tokens": 38.713623046875,
+      "prefix_tokens": 19.0
+    },
+    "fine": {
+      "correct": 0.90625,
+      "eos": 1.0,
+      "success": 0.90625,
+      "adherent": 0.99560546875,
+      "verified": 0.905517578125,
+      "generated_tokens": 52.1376953125,
+      "prefix_tokens": 23.0
+    },
+    "free_sampled": {
+      "correct": 0.806640625,
+      "eos": 1.0,
+      "success": 0.806640625,
+      "adherent": 0.99462890625,
+      "verified": 0.8056640625,
+      "generated_tokens": 66.36865234375,
+      "prefix_tokens": 0.0,
+      "selected": {
+        "coarse": 0.500732421875,
+        "fine": 0.4970703125,
+        "other": 0,
+        "invalid": 0.002197265625
+      }
+    }
+  }
+}

@@ -1,0 +1,179 @@
+{
+  "arms": {
+    "B": {
+      "sources": {
+        "column": {
+          "docs": 2890,
+          "tokens": 65325
+        },
+        "common": {
+          "docs": 106,
+          "tokens": 131495
+        },
+        "row": {
+          "docs": 2890,
+          "tokens": 65325
+        }
+      },
+      "synthetic_docs": 5780
+    },
+    "C": {
+      "sources": {
+        "column": {
+          "docs": 4624,
+          "tokens": 104520
+        },
+        "common": {
+          "docs": 106,
+          "tokens": 131495
+        },
+        "row": {
+          "docs": 1156,
+          "tokens": 26130
+        }
+      },
+      "synthetic_docs": 5780
+    },
+    "J": {
+      "sources": {
+        "column": {
+          "docs": 2700,
+          "tokens": 65306
+        },
+        "common": {
+          "docs": 106,
+          "tokens": 131495
+        },
+        "row": {
+          "docs": 2700,
+          "tokens": 65344
+        }
+      },
+      "synthetic_docs": 5400
+    },
+    "N": {
+      "sources": {
+        "common": {
+          "docs": 106,
+          "tokens": 131495
+        },
+        "natural_extra": {
+          "docs": 115,
+          "tokens": 130650
+        }
+      },
+      "synthetic_docs": 0
+    },
+    "R": {
+      "sources": {
+        "column": {
+          "docs": 1156,
+          "tokens": 26130
+        },
+        "common": {
+          "docs": 106,
+          "tokens": 131495
+        },
+        "row": {
+          "docs": 4624,
+          "tokens": 104520
+        }
+      },
+      "synthetic_docs": 5780
+    },
+    "XC": {
+      "sources": {
+        "column": {
+          "docs": 4624,
+          "tokens": 104520
+        },
+        "common": {
+          "docs": 106,
+          "tokens": 131495
+        },
+        "row": {
+          "docs": 1156,
+          "tokens": 26130
+        }
+      },
+      "synthetic_docs": 5780
+    },
+    "XR": {
+      "sources": {
+        "column": {
+          "docs": 1156,
+          "tokens": 26130
+        },
+        "common": {
+          "docs": 106,
+          "tokens": 131495
+        },
+        "row": {
+          "docs": 4624,
+          "tokens": 104520
+        }
+      },
+      "synthetic_docs": 5780
+    }
+  },
+  "common_targets": 131494,
+  "constraints": [
+    "Explicit row/column words change frequency with the practiced axis. XR/XC isolate lookup and wording, imperfectly.",
+    "B/R/C/XR/XC share ordered tables. J trains two joint subtotals, using fewer documents and exposing partial output structure.",
+    "Synthetic tables and probes exclude all task value multisets. Natural replay is not screened for incidental arithmetic.",
+    "Probe rows share tables and transposes. Resample pair_id, not individual questions."
+  ],
+  "effective_targets": 262144,
+  "excluded_task_multisets": 33756,
+  "max_seq_len": 129,
+  "probe_items": 512,
+  "probe_tables": 64,
+  "requested_targets": 262144,
+  "seed": 2026,
+  "sha256": {
+    "B.bin": "ae1c9cc6ac0e74e6f7110961aa7ba5f7e8f2f14861a2e705dbbece2b16a86b00",
+    "B.idx": "3f48f237a2eaf1620c639ceafe1e7facb72fa51b2d64187239cd706536600e06",
+    "B.meta.json": "0ea40cb2526836e16b9cb58afa4a0e73405dde0396d2980b5e341ac1827a15a7",
+    "C.bin": "7d3fdc3a2969d884129211b850bc2a1a20598e47bb4586db759951ee17749a1b",
+    "C.idx": "1b233d93221e271c320744a30803140dbbb3acf931cf824b37d4ec62c2b550b3",
+    "C.meta.json": "cf832fbc52390fc38b24b7d42260f63feb58ba82d342b9d4550133fed3a6196e",
+    "J.bin": "5fcaa60ca3bf2e51217e516c562debab68addcf05147170a807be55d2df279b8",
+    "J.idx": "9460cf7dd0d70a8d1700b618ec47c12b8b0d374c17777a398aa06fd0a636f58d",
+    "J.meta.json": "d70224a726cd7f8cfec2a8d95d0ee457d33ed47d7d6c0b6a1f7a5ab41a67d05b",
+    "N.bin": "00855bb6eeb9441a94ed319bb088a3e41874ecc269b22dcf3b8e94bd12e17db4",
+    "N.idx": "297e4fe5cbf267ade60d981f9b2286fbbb10ac5a36c74d26e9880be24e707372",
+    "N.meta.json": "f2694bf347d9cbe0e38053aebdb57f99745809313edac1749d69f4ae19812e67",
+    "R.bin": "e47839bc96d45bd0d4bbc8a54a4932be098245d0dd2a719a115cb230e289ea49",
+    "R.idx": "d4ec009c7dcda2c150e258896a068151e01df28e0ce4a3fd2a0889c337ca9958",
+    "R.meta.json": "c51d0e3b02bc9ee6ebe668d400a341264e6a736c11359cbc13d56384a625da1a",
+    "XC.bin": "cd5f48c47d417da563f7fc08356751a2755f638b96306de0dd7ffaf7f01432f1",
+    "XC.idx": "833d34fc7b51b570f0061d4fbf56452ad5dd86024a54ad6636fb487df572eff3",
+    "XC.meta.json": "cf832fbc52390fc38b24b7d42260f63feb58ba82d342b9d4550133fed3a6196e",
+    "XR.bin": "6041c6bc17789a2fc06eee7ac4111afb1d7983def1776c36db4913b27c70fdbb",
+    "XR.idx": "833d34fc7b51b570f0061d4fbf56452ad5dd86024a54ad6636fb487df572eff3",
+    "XR.meta.json": "0141cb5d93da6f54300cd3ecd3a05030b4f7314e4af6baa72909e970f49f104b",
+    "replay.jsonl": "de82dba8b09213cd581192005bac7fa7efbc8238f1a27c7bab8a2bf00434ffc0",
+    "skill_eval.jsonl": "dee39ff51abb02851529941ea02195d36799d607f82e8e61bde75f4b68e629dc"
+  },
+  "skill_fraction": 0.5,
+  "task_manifest_sha256": "c91fd666d25e4aeeb9e8cdb085261d37bdafe9cbf8b9c258a195ed40e6dc793a",
+  "task_sha256": {
+    "dev.jsonl": "c1625b1562dc30ac0e036694ca041629a0ccddf6df73f16e29acc92a2610c4cb",
+    "dev_hard.jsonl": "5c93acbae00bf7b4e8136407387faaf794489e8771d618435aa162cf993e438c",
+    "ood.jsonl": "5b67b49db61601fc2e076d0fb1ed831e3ea22f6f3faa6512f5bcd95f7a7371ab",
+    "rl.jsonl": "6c7cfbc02924c06bc92f2e55b67856a00a834292b327a7d0a7f3a7558be2fe0c",
+    "sft.jsonl": "2355cbb9f4c1afb090a4c40813a1b3292ca2d0ed9bb18e61c3210ae38c0847b5",
+    "sft_tasks.jsonl": "9ca0becbf5001bcabef4009a766c4c0b7d12b7dbc1bd063d6a120c3f67c6138e",
+    "test.jsonl": "ead4aaddb463bddee30f40709f9ebe033729f4a103f5d27d96f48c86b27f5d74"
+  },
+  "tokenizer_fingerprint": "00853aafd17a84f5716c704484c56273",
+  "train_bin": "datasets/preflight_v3/train.bin",
+  "train_sha256": {
+    "train.bin": "004b710e5bd657cd507eb607c3b4878c9bd2677e204fcc2a7f8dbaf380e503fa",
+    "train.idx": "ae4bd42e7a7a3414c0d8a8a3fb6e6f94ba0ca81886979bf88ed8e619114eedcb",
+    "train.meta.json": "780968cc54fcc500b87482399b5ccc5a8c206526f0f8388e2bd00047498fa7f7"
+  },
+  "treatment_tokens": 130650,
+  "version": "composition_cpt_v1",
+  "windows": 2048
+}

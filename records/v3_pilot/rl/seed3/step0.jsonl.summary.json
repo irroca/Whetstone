@@ -1,0 +1,67 @@
+{
+  "checkpoint": "results/plan_v3_100m_cuda/seed3/mixed/sft/sft_final.pth",
+  "eval_path": "datasets/arith_v3/dev.jsonl",
+  "tokenizer_path": "tokenizer/v1_32k",
+  "out": "results/plan_v3_100m_cuda/seed3/mixed/dev/step0/samples.jsonl",
+  "device": "cuda",
+  "dtype": "bfloat16",
+  "seed": 3,
+  "sampling_seed": 301,
+  "limit": 0,
+  "draws": 16,
+  "sample_free": true,
+  "max_rows": 32,
+  "max_new_tokens": 128,
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "checkpoint_sha256": "e6de9f341759093bc8b351768ddbc4c96e278be32d6cfdc1a71d801bac9bbdc2",
+  "eval_sha256": "9b8d90a0297c9d18fdd5a42e4d1bc833adaf8b16f161f1cc9c1afb6e9b664bbd",
+  "tokenizer_sha256": "fe86bbcc5ddd7e45734d1f11a7d0ea785683493adfbe819e4ab66c11d8b5b2ff",
+  "samples_sha256": "3022a8edc7e2c37e60b6907c4abab1ea786cf1a9460e3125c2dccc94092989bd",
+  "prompts_sha256": "a26bb15c6fa83a602d00c644872012621fa077d4572a89367816423faa7b27ef",
+  "items": 256,
+  "metrics": {
+    "free": {
+      "correct": 0.8671875,
+      "eos": 1.0,
+      "success": 0.8671875,
+      "adherent": 1.0,
+      "verified": 0.8671875,
+      "generated_tokens": 63.9140625,
+      "prefix_tokens": 0.0
+    },
+    "coarse": {
+      "correct": 0.711181640625,
+      "eos": 1.0,
+      "success": 0.711181640625,
+      "adherent": 0.998046875,
+      "verified": 0.710693359375,
+      "generated_tokens": 38.724609375,
+      "prefix_tokens": 19.0
+    },
+    "fine": {
+      "correct": 0.878173828125,
+      "eos": 1.0,
+      "success": 0.878173828125,
+      "adherent": 0.996337890625,
+      "verified": 0.877197265625,
+      "generated_tokens": 52.126708984375,
+      "prefix_tokens": 23.0
+    },
+    "free_sampled": {
+      "correct": 0.797119140625,
+      "eos": 0.999755859375,
+      "success": 0.797119140625,
+      "adherent": 0.99267578125,
+      "verified": 0.796875,
+      "generated_tokens": 65.915283203125,
+      "prefix_tokens": 0.0,
+      "selected": {
+        "coarse": 0.527099609375,
+        "fine": 0.46875,
+        "other": 0,
+        "invalid": 0.004150390625
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "run_id": "pretrain_20261226-153920_16186d",
+  "stage": "pretrain",
+  "status": "completed",
+  "finished_at": "2026-12-26T15:41:31",
+  "duration_s": 131.11,
+  "logged_points": 12,
+  "tokens": 6291456,
+  "tokens_per_s": 47984.9,
+  "last": {
+    "epoch": 1,
+    "loss": 8.01798164844513,
+    "lr": 2.9999999999999997e-05,
+    "grad_norm": 1.0277665853500366
+  },
+  "best": {
+    "loss": 8.01798164844513
+  },
+  "steps": 12
+}

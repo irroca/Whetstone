@@ -1,0 +1,27 @@
+{
+  "step": 24,
+  "split": "dev",
+  "items": 64,
+  "draws": 4,
+  "draw_seed": 1296367211,
+  "max_new_tokens": 24,
+  "tokenizer_sha256": "ed1a6601b9d9ab4c7d9d53398ac694096c9e7ab18a33ffb02a81c2fe379e11a9",
+  "input_sha256": "c1625b1562dc30ac0e036694ca041629a0ccddf6df73f16e29acc92a2610c4cb",
+  "samples_sha256": "edbc352d6f349d4ed334403d6ba5f2c695059d266d46a51ae1998e4990666d48",
+  "metrics": {
+    "free_success": 0.48828125,
+    "free_verified": 0.4375,
+    "free_format_ok": 0.99609375,
+    "free_tokens": 13.11328125,
+    "A_success": 0.5078125,
+    "A_verified": 0.47265625,
+    "A_format_ok": 0.99609375,
+    "A_tokens": 13.09375,
+    "B_success": 0.51953125,
+    "B_verified": 0.484375,
+    "B_format_ok": 1,
+    "B_tokens": 13.1171875,
+    "p_a": 0.45282323099672794,
+    "plan_mass": 0.9997215177863836
+  }
+}

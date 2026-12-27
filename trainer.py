@@ -17,12 +17,15 @@ here, so three properties hold for all four stages at once:
 from __future__ import annotations
 
 import math
+from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 import torch
+import torch.distributed as dist
 from torch.utils.data import DataLoader, Sampler
 
+from distributed_train import gather_checkpoint_state, token_weighted_batches
 from losses import masked_cross_entropy
 from train_utils import accelerator_type, get_lr, optimizer_step, save_checkpoint, should_evaluate
 
@@ -41,19 +44,28 @@ class TrainState:
 class EpochSampler(Sampler):
     """The permutation of ``range(size)`` seeded by ``seed + epoch``, minus its first ``skip``."""
 
-    def __init__(self, size: int, seed: int, epoch: int, skip: int = 0):
+    def __init__(self, size: int, seed: int, epoch: int, skip: int = 0, *, rank: int = 0, world_size: int = 1):
+        if not 0 <= rank < world_size:
+            raise ValueError("rank must be in [0, world_size)")
         self.size, self.seed, self.epoch, self.skip = size, seed, epoch, skip
+        self.rank, self.world_size = rank, world_size
 
     def __iter__(self):
         generator = torch.Generator().manual_seed(self.seed + self.epoch)
-        return iter(torch.randperm(self.size, generator=generator)[self.skip:].tolist())
+        order = torch.randperm(self.size, generator=generator)
+        # Never duplicate a real example just to pad the final distributed step.
+        end = self.size - self.size % self.world_size
+        return iter(order[self.rank:end:self.world_size][self.skip:].tolist())
 
     def __len__(self) -> int:
-        return max(0, self.size - self.skip)
+        return max(0, self.size // self.world_size - self.skip)
 
 
 def batches_per_epoch(dataset, args) -> int:
-    return math.ceil(len(dataset) / args.batch_size)
+    world_size = getattr(args, "world_size", 1)
+    if len(dataset) < world_size:
+        raise ValueError("training dataset must contain at least world_size examples")
+    return math.ceil((len(dataset) // world_size) / args.batch_size)
 
 
 def total_updates(dataset, args) -> int:
@@ -78,17 +90,30 @@ class _Meter:
         self.metrics: dict[str, torch.Tensor] = {}
         self.count = 0
 
-    def add(self, loss: torch.Tensor, metrics: dict) -> None:
+    def add(self, loss: torch.Tensor, metrics: dict, weight: int = 1) -> None:
         loss = loss.detach().float()
+        if weight != 1:
+            loss = loss * weight
         self.loss = loss if self.loss is None else self.loss + loss
         for key, value in metrics.items():
             value = value.detach().float() if torch.is_tensor(value) else torch.tensor(float(value))
+            if weight != 1:
+                value = value * weight
             self.metrics[key] = self.metrics[key] + value if key in self.metrics else value
-        self.count += 1
+        self.count += weight
+
+    def synchronize(self):
+        """Reduce token-weighted losses only at logging boundaries."""
+        count = self.loss.new_tensor(self.count, dtype=torch.float64)
+        totals = torch.stack([self.loss, *self.metrics.values(), count])
+        dist.all_reduce(totals)
+        self.loss = totals[0]
+        self.metrics = dict(zip(self.metrics, totals[1:-1]))
+        self.count = int(totals[-1])
 
     def read(self) -> tuple[float, dict[str, float]]:
-        means = {key: float(value) / self.count for key, value in self.metrics.items()}
-        return float(self.loss) / self.count, means
+        means = {key: float(value) / max(1, self.count) for key, value in self.metrics.items()}
+        return float(self.loss) / max(1, self.count), means
 
 
 def lm_loss_fn(model, compile: bool = False):
@@ -137,24 +162,52 @@ def train(
     evaluate: Optional[Callable[[], dict]] = None,
     recorder=None,
     wandb=None,
+    token_weighted: bool = False,
 ) -> TrainState:
     """Train from ``state`` to the end of ``args.epochs``, or ``args.max_steps`` updates.
 
     ``evaluate()`` returns held-out metrics and runs every ``args.val_every``
     updates. ``model`` is the module whose gradients are clipped and whose
     weights are checkpointed; ``step_fn`` may run a compiled wrapper of it.
+    LM stages opt into weighting by valid targets across a full accumulation
+    window. Other stages retain their per-microbatch objective.
     """
     state = state or TrainState()
     args.total_steps = getattr(args, "total_steps", None) or total_updates(dataset, args)
     max_steps = getattr(args, "max_steps", 0) or 0
+    if max_steps and state.global_step >= max_steps:
+        return state
     batches = batches_per_epoch(dataset, args)
+    world_size = getattr(args, "world_size", 1)
+    rank = getattr(args, "rank", 0)
+    distributed = world_size > 1
+    token_weighted = token_weighted or distributed
     pin_memory = accelerator_type(args.device) == "cuda"
     meter = _Meter()
     last: dict = {}
 
+    def checkpoint(name: str, epoch: int, consumed: int) -> None:
+        extra = {}
+        if hasattr(args, "warmup_ratio"):
+            extra["warmup_ratio"] = args.warmup_ratio
+        if distributed:
+            extra["distributed"] = gather_checkpoint_state(args)
+            if rank != 0:
+                return
+        save_checkpoint(
+            f"{args.save_dir}/{name}_checkpoint.pth", model.module if distributed else model,
+            optimizer, scaler, epoch, consumed, state.global_step, state.loss, args.lm_config, **extra,
+        )
+
     def log(epoch: int, consumed: int, lr: float, grad_norm: float) -> None:
+        if distributed:
+            meter.synchronize()
+            if recorder is not None:
+                recorder.add_tokens(meter.count)
         state.loss, metrics = meter.read()
         meter.reset()
+        if rank != 0:
+            return
         print(
             f"Epoch[{epoch + 1}/{args.epochs}] ({consumed}/{batches}) "
             + " ".join(f"{key}={value:.4f}" for key, value in metrics.items())
@@ -167,10 +220,17 @@ def train(
 
     def update(epoch: int, consumed: int) -> bool:
         """Apply one optimizer update and what follows it. True when the run is over."""
-        lr = get_lr(state.global_step + 1, args.total_steps, args.learning_rate)
+        lr = get_lr(state.global_step + 1, args.total_steps, args.learning_rate,
+                    getattr(args, "warmup_ratio", 0.1))
         for group in optimizer.param_groups:
             group["lr"] = lr
-        grad_norm = optimizer_step(model, optimizer, scaler, args.grad_clip)
+        # DDP has reduced the gradients, but an invalid loss can have finite
+        # derivatives. Tell every rank to abort the update in that case.
+        checked_loss = meter.loss
+        if distributed:
+            checked_loss = checked_loss.clone()
+            dist.all_reduce(checked_loss)
+        grad_norm = optimizer_step(model, optimizer, scaler, args.grad_clip, loss=checked_loss)
         state.global_step += 1
         state.step = consumed
         last.update(epoch=epoch, consumed=consumed, lr=lr, grad_norm=grad_norm)
@@ -185,10 +245,7 @@ def train(
             if wandb is not None:
                 wandb.log({**{f"val_{k}": v for k, v in stats.items()}, "global_step": state.global_step})
         if args.save_step and state.global_step % args.save_step == 0:
-            save_checkpoint(
-                f"{args.save_dir}/latest_checkpoint.pth", model, optimizer, scaler,
-                epoch, consumed, state.global_step, state.loss, args.lm_config,
-            )
+            checkpoint("latest", epoch, consumed)
         return done
 
     model.train()
@@ -198,31 +255,29 @@ def train(
         loader = DataLoader(
             dataset,
             batch_size=args.batch_size,
-            sampler=EpochSampler(len(dataset), args.seed, epoch, skip * args.batch_size),
+            sampler=EpochSampler(len(dataset), args.seed, epoch, skip * args.batch_size,
+                                 rank=rank, world_size=world_size),
             num_workers=args.num_workers,
             pin_memory=pin_memory,
             # Each iterator draws a worker seed; from the global RNG, that draw would
             # put a resumed run one step behind the dropout stream it restored.
             generator=torch.Generator().manual_seed(args.seed + epoch),
         )
-        pending = False
-        for step, batch in enumerate(loader, start=skip):
-            loss, metrics, tokens = step_fn(batch)
-            scaled = loss / args.accumulation_steps
-            (scaler.scale(scaled) if scaler is not None else scaled).backward()
-            meter.add(loss, metrics)
-            if recorder is not None:
+        weighted = token_weighted_batches(loader, args) if token_weighted else ((batch, None) for batch in loader)
+        for step, (batch, weight) in enumerate(weighted, start=skip):
+            flush = (step + 1) % args.accumulation_steps == 0 or step + 1 == batches
+            # DDP's no_sync must cover both forward and backward.
+            with model.no_sync() if distributed and not flush else nullcontext():
+                loss, metrics, tokens = step_fn(batch)
+                scaled = loss * weight if token_weighted else loss / args.accumulation_steps
+                (scaler.scale(scaled) if scaler is not None else scaled).backward()
+            meter.add(loss, metrics, tokens if token_weighted else 1)
+            if recorder is not None and not distributed:
                 recorder.add_tokens(tokens)
-            pending = (step + 1) % args.accumulation_steps != 0
-            if not pending and update(epoch, step + 1):
+            if flush and update(epoch, step + 1):
                 return state
-        if pending and update(epoch, batches):
-            return state
         state.epoch, state.step = epoch + 1, 0
-        if meter.count and epoch + 1 == args.epochs:
+        if meter.loss is not None and epoch + 1 == args.epochs:
             log(**last)
-        save_checkpoint(
-            f"{args.save_dir}/epoch_{epoch + 1}_checkpoint.pth", model, optimizer, scaler,
-            epoch + 1, 0, state.global_step, state.loss, args.lm_config,
-        )
+        checkpoint(f"epoch_{epoch + 1}", epoch + 1, 0)
     return state

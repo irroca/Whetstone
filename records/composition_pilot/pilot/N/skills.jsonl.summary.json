@@ -1,0 +1,227 @@
+{
+  "checkpoint": "results/composition_pilot/N/cpt/pretrain_final.pth",
+  "eval_path": "datasets/comp_cpt_pilot/skill_eval.jsonl",
+  "tokenizer_path": "tokenizer/v1_32k",
+  "out": "results/composition_pilot/N/skills.jsonl",
+  "device": "mps",
+  "dtype": "bfloat16",
+  "max_rows": 64,
+  "max_new_tokens": 8,
+  "digits": 2,
+  "checkpoint_sha256": "a728973928a0ec83545f981442a65b42b68eb0ce629088935d36ac924f5b1cdd",
+  "eval_sha256": "dee39ff51abb02851529941ea02195d36799d607f82e8e61bde75f4b68e629dc",
+  "manifest_sha256": "a1d8c87490c0fd78f78451ccbf1285f2a48f59c24f452236508d353d2cfc10cc",
+  "config_sha256": "60e13d6bd7aefa39fc14e332d292ee47eb182b5994f5f1c3e472bbdd321b9ac2",
+  "tokenizer_sha256": "3ab3304261031dd41da4327a8c7f7af8def3ac49c462750e78a15fd774d1c294",
+  "samples_sha256": "2bca9cc36175b8aac6f73d003925a6cb4efb6591483df0c4e4c783b297aaf393",
+  "items": 512,
+  "expected_items": 512,
+  "coverage": 1.0,
+  "pair_count": 32,
+  "metrics": {
+    "overall": {
+      "items": 512,
+      "numeric_coverage": 0,
+      "teacher_forced": {
+        "digits": 1176,
+        "vocab_accuracy": 0.23469387755102042,
+        "vocab_nll": 2.3165290192986023,
+        "digit_accuracy": 0.28401360544217685,
+        "digit_nll": 2.0439308844696806
+      },
+      "exact_match": 0,
+      "success": 0,
+      "eos": 0,
+      "verbatim": 0,
+      "generated_tokens": 8
+    },
+    "by_kind": {
+      "lookup": {
+        "items": 256,
+        "numeric_coverage": 0,
+        "teacher_forced": {
+          "digits": 512,
+          "vocab_accuracy": 0.375,
+          "vocab_nll": 1.8816937080118805,
+          "digit_accuracy": 0.431640625,
+          "digit_nll": 1.6682451481901808
+        },
+        "exact_match": 0,
+        "success": 0,
+        "eos": 0,
+        "verbatim": 0,
+        "generated_tokens": 8
+      },
+      "sum": {
+        "items": 256,
+        "numeric_coverage": 0,
+        "teacher_forced": {
+          "digits": 664,
+          "vocab_accuracy": 0.12650602409638553,
+          "vocab_nll": 2.651823717158243,
+          "digit_accuracy": 0.17018072289156627,
+          "digit_nll": 2.333616271480379
+        },
+        "exact_match": 0,
+        "success": 0,
+        "eos": 0,
+        "verbatim": 0,
+        "generated_tokens": 8
+      }
+    },
+    "lookup_by_position_and_axis": {
+      "diagonal/column": {
+        "items": 64,
+        "numeric_coverage": 0,
+        "teacher_forced": {
+          "digits": 128,
+          "vocab_accuracy": 0.375,
+          "vocab_nll": 1.741386120673269,
+          "digit_accuracy": 0.4140625,
+          "digit_nll": 1.549819627776742
+        },
+        "exact_match": 0,
+        "success": 0,
+        "eos": 0,
+        "verbatim": 0,
+        "generated_tokens": 8
+      },
+      "diagonal/row": {
+        "items": 64,
+        "numeric_coverage": 0,
+        "teacher_forced": {
+          "digits": 128,
+          "vocab_accuracy": 0.3515625,
+          "vocab_nll": 1.8575277549680322,
+          "digit_accuracy": 0.3984375,
+          "digit_nll": 1.6102716260356829
+        },
+        "exact_match": 0,
+        "success": 0,
+        "eos": 0,
+        "verbatim": 0,
+        "generated_tokens": 8
+      },
+      "off_diagonal/column": {
+        "items": 64,
+        "numeric_coverage": 0,
+        "teacher_forced": {
+          "digits": 128,
+          "vocab_accuracy": 0.40625,
+          "vocab_nll": 1.9216950396075845,
+          "digit_accuracy": 0.4609375,
+          "digit_nll": 1.7318248068913817
+        },
+        "exact_match": 0,
+        "success": 0,
+        "eos": 0,
+        "verbatim": 0,
+        "generated_tokens": 8
+      },
+      "off_diagonal/row": {
+        "items": 64,
+        "numeric_coverage": 0,
+        "teacher_forced": {
+          "digits": 128,
+          "vocab_accuracy": 0.3671875,
+          "vocab_nll": 2.0061659167986363,
+          "digit_accuracy": 0.453125,
+          "digit_nll": 1.7810645320569165
+        },
+        "exact_match": 0,
+        "success": 0,
+        "eos": 0,
+        "verbatim": 0,
+        "generated_tokens": 8
+      }
+    },
+    "by_kind_and_axis": {
+      "lookup/column": {
+        "items": 128,
+        "numeric_coverage": 0,
+        "teacher_forced": {
+          "digits": 256,
+          "vocab_accuracy": 0.390625,
+          "vocab_nll": 1.8315405801404268,
+          "digit_accuracy": 0.4375,
+          "digit_nll": 1.6408222173340619
+        },
+        "exact_match": 0,
+        "success": 0,
+        "eos": 0,
+        "verbatim": 0,
+        "generated_tokens": 8
+      },
+      "lookup/row": {
+        "items": 128,
+        "numeric_coverage": 0,
+        "teacher_forced": {
+          "digits": 256,
+          "vocab_accuracy": 0.359375,
+          "vocab_nll": 1.9318468358833343,
+          "digit_accuracy": 0.42578125,
+          "digit_nll": 1.6956680790462997
+        },
+        "exact_match": 0,
+        "success": 0,
+        "eos": 0,
+        "verbatim": 0,
+        "generated_tokens": 8
+      },
+      "sum/column": {
+        "items": 128,
+        "numeric_coverage": 0,
+        "teacher_forced": {
+          "digits": 332,
+          "vocab_accuracy": 0.12650602409638553,
+          "vocab_nll": 2.6480731493737326,
+          "digit_accuracy": 0.16265060240963855,
+          "digit_nll": 2.349721573562507
+        },
+        "exact_match": 0,
+        "success": 0,
+        "eos": 0,
+        "verbatim": 0,
+        "generated_tokens": 8
+      },
+      "sum/row": {
+        "items": 128,
+        "numeric_coverage": 0,
+        "teacher_forced": {
+          "digits": 332,
+          "vocab_accuracy": 0.12650602409638553,
+          "vocab_nll": 2.6555742849427535,
+          "digit_accuracy": 0.17771084337349397,
+          "digit_nll": 2.3175109693982514
+        },
+        "exact_match": 0,
+        "success": 0,
+        "eos": 0,
+        "verbatim": 0,
+        "generated_tokens": 8
+      }
+    },
+    "row_minus_column": {
+      "lookup": {
+        "success": 0,
+        "exact_match": 0,
+        "numeric_coverage": 0,
+        "eos": 0,
+        "vocab_accuracy": -0.03125,
+        "digit_accuracy": -0.01171875,
+        "vocab_nll": 0.10030625574290752,
+        "digit_nll": 0.05484586171223782
+      },
+      "sum": {
+        "success": 0,
+        "exact_match": 0,
+        "numeric_coverage": 0,
+        "eos": 0,
+        "vocab_accuracy": 0.0,
+        "digit_accuracy": 0.015060240963855415,
+        "vocab_nll": 0.007501135569020878,
+        "digit_nll": -0.032210604164255585
+      }
+    }
+  }
+}

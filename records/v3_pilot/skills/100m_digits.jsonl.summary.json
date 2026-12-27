@@ -1,0 +1,412 @@
+{
+  "checkpoint": "results/pretrain_v2/pretrain_final.pth",
+  "eval_path": "datasets/skill_v1_preflight/single_step_eval.jsonl",
+  "tokenizer_path": "tokenizer/v1_32k",
+  "out": "results/skill_v1_preflight/100m_digits.jsonl",
+  "device": "cpu",
+  "dtype": "float32",
+  "max_rows": 64,
+  "max_new_tokens": 8,
+  "score_digits": true,
+  "checkpoint_sha256": "0e2a6524ef2ea00eef5f350807132c7bd8399672324f2cdf498c7f046ef0d627",
+  "eval_sha256": "136dadba2ae87c6da02e568e07e391ded46a156ac069f57f8afc7b9e6a492f06",
+  "manifest_sha256": "84f71801a9a2ac5cbff339ea894bafe59fba82cc36ff873e683d7d1b59523adc",
+  "config_sha256": "57d7084d8d34b1c20d214a7d076580868cd2ce8103e8d83c29e5730e287f7eb4",
+  "tokenizer_sha256": "3ab3304261031dd41da4327a8c7f7af8def3ac49c462750e78a15fd774d1c294",
+  "samples_sha256": "0e0185da5e6438a2c7fb65179f3ca8023eb3f77a8f808cb675120a80f1dbd8a1",
+  "items": 512,
+  "expected_items": 512,
+  "coverage": 1.0,
+  "metrics": {
+    "overall": {
+      "items": 512,
+      "numeric_coverage": 0.001953125,
+      "exact_match": 0,
+      "eos": 0,
+      "success": 0,
+      "verbatim": 0,
+      "generated_tokens": 8,
+      "teacher_forced": {
+        "digits": 1559,
+        "vocab_nll": 2.264580433322039,
+        "vocab_accuracy": 0.2193713919178961,
+        "digit_nll": 2.0880589563067407,
+        "digit_accuracy": 0.22706863373957664
+      }
+    },
+    "by_kind": {
+      "coarse": {
+        "items": 128,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 411,
+          "vocab_nll": 2.3130070795543003,
+          "vocab_accuracy": 0.20924574209245742,
+          "digit_nll": 2.1895880328622757,
+          "digit_accuracy": 0.2116788321167883
+        }
+      },
+      "hundreds": {
+        "items": 128,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 375,
+          "vocab_nll": 2.1745630933443705,
+          "vocab_accuracy": 0.24,
+          "digit_nll": 2.0767482614914576,
+          "digit_accuracy": 0.24
+        }
+      },
+      "tens": {
+        "items": 128,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 390,
+          "vocab_nll": 2.4960727794812274,
+          "vocab_accuracy": 0.13846153846153847,
+          "digit_nll": 2.2173631760554438,
+          "digit_accuracy": 0.16153846153846155
+        }
+      },
+      "units": {
+        "items": 128,
+        "numeric_coverage": 0.0078125,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 383,
+          "vocab_nll": 2.0650272633170332,
+          "vocab_accuracy": 0.2924281984334204,
+          "digit_nll": 1.8585143463574252,
+          "digit_accuracy": 0.29765013054830286
+        }
+      }
+    },
+    "by_carry_or_borrow": {
+      "borrow": {
+        "items": 97,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 273,
+          "vocab_nll": 2.782107185968113,
+          "vocab_accuracy": 0.09523809523809523,
+          "digit_nll": 2.3868778688567027,
+          "digit_accuracy": 0.12087912087912088
+        }
+      },
+      "carry": {
+        "items": 186,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 676,
+          "vocab_nll": 2.0678616015339744,
+          "vocab_accuracy": 0.27218934911242604,
+          "digit_nll": 1.9731897841587926,
+          "digit_accuracy": 0.27366863905325445
+        }
+      },
+      "no_borrow": {
+        "items": 159,
+        "numeric_coverage": 0.006289308176100629,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 400,
+          "vocab_nll": 2.444289695173502,
+          "vocab_accuracy": 0.175,
+          "digit_nll": 2.229417914673686,
+          "digit_accuracy": 0.1825
+        }
+      },
+      "no_carry": {
+        "items": 70,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 210,
+          "vocab_nll": 1.8827395860637937,
+          "vocab_accuracy": 0.29523809523809524,
+          "digit_nll": 1.800108546302432,
+          "digit_accuracy": 0.3
+        }
+      }
+    },
+    "by_kind_and_carry": {
+      "coarse/borrow": {
+        "items": 30,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 74,
+          "vocab_nll": 2.6624774409307017,
+          "vocab_accuracy": 0.0945945945945946,
+          "digit_nll": 2.4762718516427116,
+          "digit_accuracy": 0.10810810810810811
+        }
+      },
+      "coarse/carry": {
+        "items": 57,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 223,
+          "vocab_nll": 2.1012243592418365,
+          "vocab_accuracy": 0.2825112107623318,
+          "digit_nll": 2.0368560727668985,
+          "digit_accuracy": 0.2825112107623318
+        }
+      },
+      "coarse/no_borrow": {
+        "items": 34,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 93,
+          "vocab_nll": 2.558081744178649,
+          "vocab_accuracy": 0.15053763440860216,
+          "digit_nll": 2.322588893675035,
+          "digit_accuracy": 0.15053763440860216
+        }
+      },
+      "coarse/no_carry": {
+        "items": 7,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 21,
+          "vocab_nll": 2.245140226114364,
+          "vocab_accuracy": 0.09523809523809523,
+          "digit_nll": 2.212233006954193,
+          "digit_accuracy": 0.09523809523809523
+        }
+      },
+      "hundreds/carry": {
+        "items": 59,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 236,
+          "vocab_nll": 2.000374524775198,
+          "vocab_accuracy": 0.3135593220338983,
+          "digit_nll": 1.912417483594963,
+          "digit_accuracy": 0.3135593220338983
+        }
+      },
+      "hundreds/no_borrow": {
+        "items": 64,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 124,
+          "vocab_nll": 2.5329296651386444,
+          "vocab_accuracy": 0.08870967741935484,
+          "digit_nll": 2.4091750465093122,
+          "digit_accuracy": 0.08870967741935484
+        }
+      },
+      "hundreds/no_carry": {
+        "items": 5,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 15,
+          "vocab_nll": 1.9526329120000203,
+          "vocab_accuracy": 0.3333333333333333,
+          "digit_nll": 1.914157744248708,
+          "digit_accuracy": 0.3333333333333333
+        }
+      },
+      "tens/borrow": {
+        "items": 31,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 92,
+          "vocab_nll": 3.0179800831753276,
+          "vocab_accuracy": 0.03260869565217391,
+          "digit_nll": 2.5408294434132785,
+          "digit_accuracy": 0.07608695652173914
+        }
+      },
+      "tens/carry": {
+        "items": 36,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 115,
+          "vocab_nll": 2.1545473230921703,
+          "vocab_accuracy": 0.2608695652173913,
+          "digit_nll": 1.993888688346614,
+          "digit_accuracy": 0.26956521739130435
+        }
+      },
+      "tens/no_borrow": {
+        "items": 33,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 99,
+          "vocab_nll": 2.659832658189716,
+          "vocab_accuracy": 0.08080808080808081,
+          "digit_nll": 2.316284782356686,
+          "digit_accuracy": 0.1111111111111111
+        }
+      },
+      "tens/no_carry": {
+        "items": 28,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 84,
+          "vocab_nll": 2.199021917013895,
+          "vocab_accuracy": 0.15476190476190477,
+          "digit_nll": 2.052451633981296,
+          "digit_accuracy": 0.16666666666666666
+        }
+      },
+      "units/borrow": {
+        "items": 36,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 107,
+          "vocab_nll": 2.6620351727877822,
+          "vocab_accuracy": 0.14953271028037382,
+          "digit_nll": 2.192684414787827,
+          "digit_accuracy": 0.16822429906542055
+        }
+      },
+      "units/carry": {
+        "items": 34,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 102,
+          "vocab_nll": 2.0533341227793227,
+          "vocab_accuracy": 0.16666666666666666,
+          "digit_nll": 1.951271221333859,
+          "digit_accuracy": 0.16666666666666666
+        }
+      },
+      "units/no_borrow": {
+        "items": 28,
+        "numeric_coverage": 0.03571428571428571,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 84,
+          "vocab_nll": 1.9334233836049126,
+          "vocab_accuracy": 0.44047619047619047,
+          "digit_nll": 1.7585297563955897,
+          "digit_accuracy": 0.44047619047619047
+        }
+      },
+      "units/no_carry": {
+        "items": 30,
+        "numeric_coverage": 0,
+        "exact_match": 0,
+        "eos": 0,
+        "success": 0,
+        "verbatim": 0,
+        "generated_tokens": 8,
+        "teacher_forced": {
+          "digits": 90,
+          "vocab_nll": 1.4913337068425285,
+          "vocab_accuracy": 0.4666666666666667,
+          "digit_nll": 1.4494177573257023,
+          "digit_accuracy": 0.4666666666666667
+        }
+      }
+    }
+  }
+}

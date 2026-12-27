@@ -322,3 +322,35 @@ def test_render_reports_the_gate(tmp_path):
     assert "13-gram" in text
     assert "rescued by LCS < 0.6" in text
     assert "removed: 1" in text
+
+
+def test_lcs_checks_later_candidates_sharing_the_only_matching_gram():
+    # A generic 13-word header collides with an unrelated eval item first.
+    header = " ".join(f"common{i}" for i in range(13))
+    suffix = [f"detail{i}" for i in range(32)]
+    decoy = header + " " + " ".join(f"other{i}" for i in range(32))
+    relevant = header + " " + " ".join(suffix)
+    suffix[::6] = ["noise"] * len(suffix[::6])
+    page = header + " " + " ".join(suffix)
+    assert ngrams(page) & ngrams(relevant) == {tuple(header.split())}
+    index = build_eval_index([decoy, relevant])
+
+    kept, report = decontaminate([{"text": page}], index, lcs_threshold=0.6)
+
+    assert kept == []
+    assert report.removed == report.ngram_hits == 1
+    assert report.lcs_rescued == 0
+    assert report.examples[0]["eval"] == relevant[:120]
+
+
+def test_lcs_checks_later_fields_after_a_coincidental_hit():
+    header = " ".join(f"common{i}" for i in range(13))
+    decoy = header + " " + " ".join(f"other{i}" for i in range(32))
+    page = header + " " + " ".join(f"filler{i}" for i in range(32))
+    index = build_eval_index([decoy, GSM_STYLE])
+    record = {"question": page, "answer": GSM_STYLE}
+
+    kept, report = decontaminate([record], index, lcs_threshold=0.6)
+
+    assert kept == [] and report.lcs_rescued == 0
+    assert report.examples[0]["train"] == GSM_STYLE[:120]

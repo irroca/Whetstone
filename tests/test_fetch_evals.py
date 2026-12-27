@@ -2,6 +2,7 @@
 so the field names stay pinned without the suite needing network access."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -345,3 +346,58 @@ def test_render_surfaces_failures_and_hints():
     assert "1319" in text
     assert "FAILED" in text
     assert "HF_TOKEN" in text
+
+
+@pytest.mark.parametrize("error", ["network unavailable", ""])
+def test_failed_or_empty_decontamination_set_prevents_partial_spec_update(tmp_path, monkeypatch, error):
+    import sys
+    from datatools import fetch_evals
+
+    spec = tmp_path / "spec.json"
+    spec.write_text("{}")
+
+    def fake_fetch(source, *args):
+        if source.name == "gsm8k":
+            return FetchReport(name=source.name, error=error)
+        return FetchReport(name=source.name, written=5, path=source.name + ".jsonl")
+
+    monkeypatch.setattr(fetch_evals, "fetch", fake_fetch)
+    monkeypatch.setattr(sys, "argv", ["fetch_evals", "--decontamination_only",
+                                      "--out_dir", str(tmp_path), "--update_spec", str(spec)])
+    with pytest.raises(SystemExit, match="requires all"):
+        fetch_evals.main()
+    assert spec.read_text() == "{}"
+
+
+def test_interruption_during_eval_write_keeps_last_complete_file(tmp_path, monkeypatch):
+    import datasets
+    from datatools import fetch_evals
+
+    path = tmp_path / "gsm8k.jsonl"
+    path.write_text("previous complete file\n")
+    monkeypatch.setattr(datasets, "load_dataset", lambda *a, **kw: [GSM8K_ROW])
+
+    def interrupted_write(temp, rows):
+        Path(temp).write_text("partial write")
+        raise OSError("disk full")
+
+    with monkeypatch.context() as m:
+        m.setattr(fetch_evals, "write_jsonl", interrupted_write)
+        with pytest.raises(OSError, match="disk full"):
+            fetch_evals.fetch(EVAL_SOURCES["gsm8k"], str(tmp_path))
+    assert path.read_text() == "previous complete file\n"
+    assert list(tmp_path.iterdir()) == [path]
+    assert fetch_evals.fetch(EVAL_SOURCES["gsm8k"], str(tmp_path)).written == 1
+    assert json.loads(path.read_text()) == convert_gsm8k(GSM8K_ROW)
+
+
+def test_empty_eval_fetch_preserves_existing_file(tmp_path, monkeypatch):
+    import datasets
+    from datatools import fetch_evals
+
+    path = tmp_path / "gsm8k.jsonl"
+    path.write_text("previous complete file\n")
+    monkeypatch.setattr(datasets, "load_dataset", lambda *a, **kw: [])
+    report = fetch_evals.fetch(EVAL_SOURCES["gsm8k"], str(tmp_path))
+    assert not report.written
+    assert path.read_text() == "previous complete file\n"

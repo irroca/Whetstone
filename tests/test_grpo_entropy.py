@@ -51,3 +51,45 @@ def test_filtering_every_group_still_reports_the_batchs_entropy(tmp_path, monkey
         assert row["groups_used"] == 0
         assert row["entropy"] == 0.0
         assert row["entropy_all"] > 1.0
+
+
+def test_filtered_rollout_cost_and_immutable_snapshots(tmp_path, monkeypatch):
+    rows = _run_grpo(tmp_path, monkeypatch, "--filter_zero_variance", "True", "--snapshot_steps", "1")
+    out = tmp_path / "out"
+    summary = json.loads(next((out / "runs").glob("*/summary.json")).read_text())
+    assert summary["tokens"] == sum(row["sampled_tokens"] for row in rows) > 0
+    assert all(row["groups_used"] == 0 and row["updated_tokens"] == 0 for row in rows)
+    assert torch.load(out / "grpo_step1.pth", weights_only=True)["norm.weight"].shape == (32,)
+    assert json.loads((out / "grpo_step1.config.json").read_text())["n_heads"] == 2
+    assert not (out / "grpo_step2.pth").exists()
+    with pytest.raises(FileExistsError):
+        _run_grpo(tmp_path, monkeypatch, "--snapshot_steps", "1")
+
+
+def test_snapshot_steps_must_be_in_range(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match="snapshot"):
+        _run_grpo(tmp_path, monkeypatch, "--snapshot_steps", "0", "3")
+
+
+def test_grpo_warmup_and_rollout_use_training_precision(tmp_path, monkeypatch):
+    original = grpo.run_rollouts
+    states = []
+
+    def traced(*args, **kwargs):
+        states.append(torch.is_autocast_enabled("cpu"))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(grpo, "run_rollouts", traced)
+    monkeypatch.setattr(grpo, "build_autocast_scaler", lambda *_: (torch.autocast("cpu"), None))
+    rows = _run_grpo(tmp_path, monkeypatch, "--warmup_ratio", "1", "--eval_every", "0")
+    assert [row["lr"] for row in rows] == pytest.approx([5e-7, 1e-6])
+    assert states == [True, True]
+
+
+@pytest.mark.parametrize("filtered", [False, True])
+def test_log_actual_optimizer_steps_and_informative_groups(tmp_path, monkeypatch, filtered):
+    rows = _run_grpo(tmp_path, monkeypatch, "--filter_zero_variance", str(filtered), "--ppo_epochs", "2")
+    for row in rows:
+        assert row["informative_groups"] == row["informative_tokens"] == 0
+        assert row["optimizer_steps"] == (0 if filtered else 2)
+        assert row["sampled_tokens"] > 0

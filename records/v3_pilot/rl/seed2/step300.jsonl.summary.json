@@ -1,0 +1,67 @@
+{
+  "checkpoint": "results/plan_v3_100m_cuda/seed2/mixed/grpo/grpo_step300.pth",
+  "eval_path": "datasets/arith_v3/dev.jsonl",
+  "tokenizer_path": "tokenizer/v1_32k",
+  "out": "results/plan_v3_100m_cuda/seed2/mixed/dev/step300/samples.jsonl",
+  "device": "cuda",
+  "dtype": "bfloat16",
+  "seed": 2,
+  "sampling_seed": 203,
+  "limit": 0,
+  "draws": 16,
+  "sample_free": true,
+  "max_rows": 32,
+  "max_new_tokens": 128,
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "checkpoint_sha256": "eed8546f3d1d41bd352671c24c98462d3be2f5eba3eb088800b15d76625f296b",
+  "eval_sha256": "9b8d90a0297c9d18fdd5a42e4d1bc833adaf8b16f161f1cc9c1afb6e9b664bbd",
+  "tokenizer_sha256": "fe86bbcc5ddd7e45734d1f11a7d0ea785683493adfbe819e4ab66c11d8b5b2ff",
+  "samples_sha256": "643025a277380fcbd009ff755158cbae025f9527f311af18749f6566c6830483",
+  "prompts_sha256": "a26bb15c6fa83a602d00c644872012621fa077d4572a89367816423faa7b27ef",
+  "items": 256,
+  "metrics": {
+    "free": {
+      "correct": 0.95703125,
+      "eos": 1.0,
+      "success": 0.95703125,
+      "adherent": 1.0,
+      "verified": 0.95703125,
+      "generated_tokens": 75.1171875,
+      "prefix_tokens": 0.0
+    },
+    "coarse": {
+      "correct": 0.68701171875,
+      "eos": 1.0,
+      "success": 0.68701171875,
+      "adherent": 0.997802734375,
+      "verified": 0.68701171875,
+      "generated_tokens": 38.8017578125,
+      "prefix_tokens": 19.0
+    },
+    "fine": {
+      "correct": 0.93603515625,
+      "eos": 1.0,
+      "success": 0.93603515625,
+      "adherent": 0.999755859375,
+      "verified": 0.93603515625,
+      "generated_tokens": 52.119384765625,
+      "prefix_tokens": 23.0
+    },
+    "free_sampled": {
+      "correct": 0.93017578125,
+      "eos": 0.999755859375,
+      "success": 0.929931640625,
+      "adherent": 0.995849609375,
+      "verified": 0.9287109375,
+      "generated_tokens": 75.1279296875,
+      "prefix_tokens": 0.0,
+      "selected": {
+        "coarse": 0.000244140625,
+        "fine": 0.998291015625,
+        "other": 0,
+        "invalid": 0.00146484375
+      }
+    }
+  }
+}

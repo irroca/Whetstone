@@ -1,0 +1,26 @@
+{
+  "spec_sha256": "29b53b0d334497c41e97e47adef4b0589f935f63883ff83dcee870c330ce0e36",
+  "eval_sha256": {
+    "datasets/eval/gsm8k.jsonl": "d3d8a700267e09ff01b2049f371cebf49e904b978ab994bc798e0b8b51728963",
+    "datasets/eval/humaneval.jsonl": "c6536d393040aa7bc7221047094484ef5210d237db6a3195107231673fa544c5",
+    "datasets/eval/math500.jsonl": "d29e2d0f92e4104483cf2269431fb783a2fa0befa7bbdc904d99ad7561458f6c",
+    "datasets/eval/mbpp.jsonl": "5776d00c975d5d36d5e664b995d74f28c2cd0aa9c69e4b849b0a2bb0c20f5f71",
+    "datasets/eval/mmlu.jsonl": "4460cfb1a9a04ac7b060bfdf65cb36c69e0db5524fe370a7ed416607bcfbe72c",
+    "datasets/eval/tal_scq5k_cn.jsonl": "ed4c9895e06bb032502c8407e197f5f87bc783eb1db8935f7fe7e9d5098d6135",
+    "datasets/eval/tal_scq5k_en.jsonl": "2efd4b4c1cb645c58bf22af087a080c94ff65ab7b3a284ee3a95769cba2f0c17"
+  },
+  "train_tokens": 63420759,
+  "sha256": {
+    "manifest.json": "bbeeef9a9e594bd009fcfc67404523de509f74379be80c7c0e3526b895fae774",
+    "holdout.jsonl": "8ca00821d2b118f808355225de760873aa22a3b741a1de315c6dd76cbdc386e9",
+    "train.bin": "004b710e5bd657cd507eb607c3b4878c9bd2677e204fcc2a7f8dbaf380e503fa",
+    "train.idx": "ae4bd42e7a7a3414c0d8a8a3fb6e6f94ba0ca81886979bf88ed8e619114eedcb",
+    "train.meta.json": "780968cc54fcc500b87482399b5ccc5a8c206526f0f8388e2bd00047498fa7f7",
+    "val.bin": "a05314ca950d63cdf08052ce201f6883d5697e1ce525a44fb4f3a9cc2c6f3bd3",
+    "val.idx": "c9f1f5542c56eb228e6235e603aba77e83f6cef4105b9ca2dd6fda21f47e5a1f",
+    "val.meta.json": "2ecb1b7b0c18333ea056a1a624f03a515affb38e692aee9e1b6ba70ab8a48cb4",
+    "holdout.bin": "305c0cbdca70e05323dc05ed6c9766f6144133625f5c2ad17b55176851144401",
+    "holdout.idx": "70ccb34eab5125ae6df14281afbc7b3f0593ce18f840457bf1191b362b55586a",
+    "holdout.meta.json": "59ef2c64ea0d84dbede94ab11add26da5d7e58ae465699bcadb6fb5d0995288e"
+  }
+}

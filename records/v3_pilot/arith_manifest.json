@@ -1,0 +1,21 @@
+{
+  "files": {
+    "dev.jsonl": "9b8d90a0297c9d18fdd5a42e4d1bc833adaf8b16f161f1cc9c1afb6e9b664bbd",
+    "ood.jsonl": "cfbd6c204bafc29f9a16faa81ca59b7769a3db4ee389f435a5e62fc96bda9b7e",
+    "rl.jsonl": "ba212bdf6aced676cba369306ab3e44b81aa7c7f5fac518355858e5ddb92f2fe",
+    "sft_coarse.jsonl": "16e0c947b7b8cb162159eb9a31b50d1e6f8153946a4b9e0d6d5e2dc20538d0f0",
+    "sft_fine.jsonl": "4614843b3a0629d38ca66ac2f0d96baa71534097f880546df0f667f8de39c796",
+    "sft_mixed.jsonl": "90884108d3aedda9fc3fe169b9c23522fcc7fda21d5b4cd1702cde38e52e252a",
+    "sft_tasks.jsonl": "2f541608364f0437fa4e60fd26fdcb48875d315834858e74ca266e78dfbfe001",
+    "test.jsonl": "53933a7d4a826b3a013e94c07db77256b8cd77d91bb480d3c8a569d526bb3632"
+  },
+  "seed": 2026,
+  "sizes": {
+    "dev": 256,
+    "ood": 1000,
+    "rl": 20000,
+    "sft": 12000,
+    "test": 2000
+  },
+  "version": "arith_v3"
+}

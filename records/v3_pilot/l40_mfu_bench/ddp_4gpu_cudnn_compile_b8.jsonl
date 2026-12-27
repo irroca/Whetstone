@@ -1,0 +1,12 @@
+{"step": 1, "split": "train", "elapsed_s": 54.809, "tokens": 524288, "tokens_per_s": 9565.7, "epoch": 1, "loss": 10.567037105560303, "lr": 0.0003, "grad_norm": 3.559004783630371}
+{"step": 2, "split": "train", "elapsed_s": 61.218, "tokens": 1048576, "tokens_per_s": 17128.5, "epoch": 1, "loss": 9.678505182266235, "lr": 0.00029453155143795715, "grad_norm": 7.207022666931152}
+{"step": 3, "split": "train", "elapsed_s": 67.661, "tokens": 1572864, "tokens_per_s": 23246.4, "epoch": 1, "loss": 9.2098970413208, "lr": 0.00027856922693220946, "grad_norm": 3.13179087638855}
+{"step": 4, "split": "train", "elapsed_s": 74.189, "tokens": 2097152, "tokens_per_s": 28267.7, "epoch": 1, "loss": 9.155393123626709, "lr": 0.0002534061990826134, "grad_norm": 4.272528171539307}
+{"step": 5, "split": "train", "elapsed_s": 80.79, "tokens": 2621440, "tokens_per_s": 32447.5, "epoch": 1, "loss": 8.998120784759521, "lr": 0.00022108102675525465, "grad_norm": 3.3746447563171387}
+{"step": 6, "split": "train", "elapsed_s": 87.471, "tokens": 3145728, "tokens_per_s": 35963.2, "epoch": 1, "loss": 8.564445734024048, "lr": 0.0001842125031668935, "grad_norm": 1.9284982681274414}
+{"step": 7, "split": "train", "elapsed_s": 94.156, "tokens": 3670016, "tokens_per_s": 38977.9, "epoch": 1, "loss": 8.44512152671814, "lr": 0.00014578749683310648, "grad_norm": 1.493230938911438}
+{"step": 8, "split": "train", "elapsed_s": 100.91, "tokens": 4194304, "tokens_per_s": 41564.8, "epoch": 1, "loss": 8.231010437011719, "lr": 0.00010891897324474532, "grad_norm": 1.326005458831787}
+{"step": 9, "split": "train", "elapsed_s": 107.703, "tokens": 4718592, "tokens_per_s": 43811.2, "epoch": 1, "loss": 8.208758354187012, "lr": 7.659380091738652e-05, "grad_norm": 0.9898253679275513}
+{"step": 10, "split": "train", "elapsed_s": 114.514, "tokens": 5242880, "tokens_per_s": 45783.7, "epoch": 1, "loss": 8.12726604938507, "lr": 5.1430773067790515e-05, "grad_norm": 1.007305383682251}
+{"step": 11, "split": "train", "elapsed_s": 121.31, "tokens": 5767168, "tokens_per_s": 47540.6, "epoch": 1, "loss": 8.107999086380005, "lr": 3.546844856204286e-05, "grad_norm": 1.204178810119629}
+{"step": 12, "split": "train", "elapsed_s": 128.111, "tokens": 6291456, "tokens_per_s": 49109.4, "epoch": 1, "loss": 8.01798164844513, "lr": 2.9999999999999997e-05, "grad_norm": 1.0277665853500366}
