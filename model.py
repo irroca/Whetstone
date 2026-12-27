@@ -23,7 +23,10 @@ class RMSNorm(nn.Module):
         self.weight = nn.Parameter(torch.ones(dim))  # 学习参数，初始全1
 
     def forward(self, x):
-        # 计算x每个元素的均方根归一化，再乘以学习参数
+        # 优先走 PyTorch 原生融合 RMSNorm；权重与激活同 dtype，避免残差流被隐式升回 fp32
+        if hasattr(F, "rms_norm"):
+            w = self.weight if self.weight.dtype == x.dtype else self.weight.to(x.dtype)
+            return F.rms_norm(x, (x.size(-1),), w, self.eps)
         return self.weight * (x.float() * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps)).type_as(x)
 
 # 预先计算旋转位置编码（RoPE）的 e^{iθ}，形状 (end, dim // 2, 2)，最后一维是 (cos θ, sin θ)。
@@ -259,24 +262,22 @@ class Whetstone(PreTrainedModel):
           self.register_buffer("pos_cis",
                              precompute_pos_cis(dim=params.dim // params.n_heads, end=params.max_seq_len, theta=params.rope_theta),
                              persistent=False)
+          self._compiled_loss_fn = None
 
-     def forward(self,
-                 input_ids: Optional[torch.Tensor] = None,
-                 past_key_values: Optional[List[Tuple[torch.Tensor, torch.Tensor]]] = None,
-                 use_cache: bool = False,
-                 attention_mask: Optional[torch.Tensor] = None,
-                 **kwargs
-                 ):
-          # 如果没有传入KV缓存，则置为None列表
+     def forward_hidden(
+         self,
+         input_ids: torch.Tensor,
+         past_key_values: Optional[List[Tuple[torch.Tensor, torch.Tensor]]] = None,
+         use_cache: bool = False,
+         attention_mask: Optional[torch.Tensor] = None,
+         start_pos: int = 0,
+     ):
           past_key_values = past_key_values or [None] * len(self.layers)
-          
-          # 获取起始位置，默认为0
-          start_pos = kwargs.get('start_pos', 0)
-          
-          # 词嵌入 + dropout
           h = self.dropout(self.tok_embeddings(input_ids))
-          
-          # 根据输入序列长度获取对应位置编码
+          # F.embedding 不受 autocast 自动降精影响；显式对齐 autocast dtype 可消除 49 次 fp32<->bf16 拷贝
+          if torch.is_autocast_enabled(h.device.type):
+              h = h.to(torch.get_autocast_dtype(h.device.type))
+
           seq_len = input_ids.size(1)
           if start_pos + seq_len > self.pos_cis.shape[0]:
               raise ValueError(
@@ -285,8 +286,6 @@ class Whetstone(PreTrainedModel):
               )
           pos_cis = self.pos_cis[start_pos:start_pos + seq_len]
           past_kvs = []
-
-          # 逐层传递数据，并收集KV缓存（如果需要）
           for l, layer in enumerate(self.layers):
                h, past_kv = layer(
                     h, pos_cis,
@@ -295,11 +294,48 @@ class Whetstone(PreTrainedModel):
                     attention_mask=attention_mask,
                )
                past_kvs.append(past_kv)
-          
-          # 最后经过归一化和输出线性层得到logits
-          logits = self.output(self.norm(h))
-          
-          # 正确创建输出对象
+          return self.norm(h), past_kvs
+
+     def compute_loss(
+         self,
+         input_ids: torch.Tensor,
+         targets: torch.Tensor,
+         loss_mask: Optional[torch.Tensor] = None,
+         ce_chunk_size: int = 2048,
+     ) -> torch.Tensor:
+          from losses import chunked_cross_entropy
+
+          h, _ = self.forward_hidden(input_ids)
+          return chunked_cross_entropy(h, self.output.weight, targets, loss_mask, chunk_size=ce_chunk_size)
+
+     def enable_compiled_loss(self, ce_chunk_size: int = 2048) -> None:
+          self._compiled_loss_fn = torch.compile(
+              lambda x, y, m: self.compute_loss(x, y, m, ce_chunk_size=ce_chunk_size)
+          )
+
+     def forward(self,
+                 input_ids: Optional[torch.Tensor] = None,
+                 past_key_values: Optional[List[Tuple[torch.Tensor, torch.Tensor]]] = None,
+                 use_cache: bool = False,
+                 attention_mask: Optional[torch.Tensor] = None,
+                 targets: Optional[torch.Tensor] = None,
+                 loss_mask: Optional[torch.Tensor] = None,
+                 ce_chunk_size: int = 2048,
+                 **kwargs
+                 ):
+          if targets is not None:
+              if self._compiled_loss_fn is not None:
+                  return self._compiled_loss_fn(input_ids, targets, loss_mask)
+              return self.compute_loss(input_ids, targets, loss_mask, ce_chunk_size=ce_chunk_size)
+
+          h, past_kvs = self.forward_hidden(
+              input_ids,
+              past_key_values=past_key_values,
+              use_cache=use_cache,
+              attention_mask=attention_mask,
+              start_pos=kwargs.get('start_pos', 0),
+          )
+          logits = self.output(h)
           return CausalLMOutputWithPast(
               logits=logits,
               past_key_values=past_kvs

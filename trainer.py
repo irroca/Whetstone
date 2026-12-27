@@ -116,14 +116,23 @@ class _Meter:
         return float(self.loss) / max(1, self.count), means
 
 
-def lm_loss_fn(model, compile: bool = False):
+def lm_loss_fn(model, compile: bool = False, ce_chunk_size: int = 2048):
     """``(X, Y, mask) -> masked next-token cross-entropy`` of ``model``.
 
-    ``compile`` compiles the forward together with the loss. Compiled alone, the
-    forward hands the loss its whole bf16 logits tensor, which eager
-    cross-entropy upcasts to fp32 and back-propagates through an fp32 gradient
-    of the same size: 14% of a pretraining step at vocab 32768 on an H800.
+    For ``Whetstone`` models, ``compile`` compiles the inner forward + chunked
+    linear cross-entropy directly on the unwrapped module while calls still
+    route through ``DDP.__call__``, preserving C++ reducer hooks without
+    Dynamo's ``DDPOptimizer`` splitting the fused Inductor graph.
     """
+    raw = model.module if hasattr(model, "module") else model
+    if hasattr(raw, "compute_loss"):
+        if compile:
+            raw.enable_compiled_loss(ce_chunk_size=ce_chunk_size)
+        else:
+            raw._compiled_loss_fn = None
+        return lambda X, Y, mask=None: model(
+            X, targets=Y, loss_mask=mask, ce_chunk_size=ce_chunk_size
+        )
 
     def loss_fn(X, Y, mask):
         return masked_cross_entropy(model(X).logits, Y, mask)
@@ -131,9 +140,21 @@ def lm_loss_fn(model, compile: bool = False):
     return torch.compile(loss_fn) if compile else loss_fn
 
 
-def lm_step(model, args, ctx, compile: bool = False) -> StepFn:
+def lm_step(model, args, ctx, compile: bool = False, all_targets_valid: bool = False) -> StepFn:
     """Masked next-token cross-entropy: the whole step for pretrain and SFT."""
     loss_fn = lm_loss_fn(model, compile)
+
+    if all_targets_valid:
+        def step(batch):
+            X, Y, _ = batch
+            tokens = int(X.numel())
+            X = X.to(args.device, non_blocking=True)
+            Y = Y.to(args.device, non_blocking=True)
+            with ctx:
+                loss = loss_fn(X, Y, None)
+            return loss, {"loss": loss}, tokens
+
+        return step
 
     def step(batch):
         X, Y, mask = batch
@@ -259,11 +280,16 @@ def train(
                                  rank=rank, world_size=world_size),
             num_workers=args.num_workers,
             pin_memory=pin_memory,
+            persistent_workers=(args.num_workers > 0 and pin_memory and args.epochs == 1),
             # Each iterator draws a worker seed; from the global RNG, that draw would
             # put a resumed run one step behind the dropout stream it restored.
             generator=torch.Generator().manual_seed(args.seed + epoch),
         )
-        weighted = token_weighted_batches(loader, args) if token_weighted else ((batch, None) for batch in loader)
+        all_valid = getattr(dataset, "all_targets_valid", False)
+        weighted = (
+            token_weighted_batches(loader, args, all_targets_valid=all_valid)
+            if token_weighted else ((batch, None) for batch in loader)
+        )
         for step, (batch, weight) in enumerate(weighted, start=skip):
             flush = (step + 1) % args.accumulation_steps == 0 or step + 1 == batches
             # DDP's no_sync must cover both forward and backward.

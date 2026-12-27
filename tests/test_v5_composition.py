@@ -85,3 +85,21 @@ def test_annealed_shaping_breaks_zero_variance_for_execution_only_and_decays_to_
     assert torch.allclose(plan_shaped, plan_base)
     assert exec_shaped[0, 0] > 0.0 and exec_shaped[0, 1] < 0.0
     assert exec_shaped[0, :2].sum().item() == pytest.approx(0.0, abs=1e-6)
+
+
+def test_explicit_dims_eliminates_2x3_and_3x2_token_length_collision():
+    from transformers import AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained("tokenizer/v1_32k", local_files_only=True)
+    grid_2x3 = [[83, 35, 76], [44, 28, 66]]
+    grid_3x2 = [[83, 44], [35, 28], [76, 66]]
+    q_2x3_raw = ct._question("grid2x3", grid_2x3, explicit_dims=False)
+    q_3x2_raw = ct._question("grid2x3", grid_3x2, explicit_dims=False)
+    assert len(tok.encode(q_2x3_raw, add_special_tokens=False)) == len(tok.encode(q_3x2_raw, add_special_tokens=False))
+
+    q_2x3 = ct._question("grid2x3", grid_2x3, explicit_dims=True)
+    q_3x2 = ct._question("grid2x3", grid_3x2, explicit_dims=True)
+    assert q_2x3.startswith("rows=2 cols=3\n")
+    assert q_3x2.startswith("rows=3 cols=2\n")
+    assert q_2x3 != q_3x2
+    assert tok.encode(q_2x3, add_special_tokens=False)[:6] != tok.encode(q_3x2, add_special_tokens=False)[:6]

@@ -34,10 +34,10 @@ Whetstone 是一个**从零实现的中英双语 Transformer 训练、白盒机�
 * **配对 Bootstrap（270 题-种子对，2,000 次重抽 95% CI）**：`strategy_split_anneal` 在全部 3 个种子上单调击败所有基线——OOD `Pass@1` 相对 `biased_grpo_joint` **`+2.36 pp` (`[+0.09, +4.72] pp`)**，相对 `biased_grpo_dapo` **`+4.77 pp` (`[+2.31, +7.22] pp`)**，相对 `balanced_grpo_joint` **`+4.03 pp` (`[+1.06, +7.27] pp`)**。
 * **Rollout 加速与 `verl` 闭环**：L40 上 vLLM PagedAttention 相比 PyTorch HF SDPA 实现 **`7.40×`** token 吞吐提升（`10,005.8` vs `1,352.6 tok/s`）；并在 **4×L40 `verl 0.10.0`（FSDP + vLLM + Prefix Caching）** 上接入自定义 AST/单测奖励（`7.90s/step`，Actor MFU `29.9%~30.7%`，单卡峰值显存 `10.36 GB`），5 步内重现 `is_functional: 41.1% → 0.0%` 的策略坍缩。
 
-### 3. Phase 3：Whetstone-645M 4×L40 系统吞吐与 MFU 调优
-围绕 644,949,504 参数双语模型（`configs/whetstone_645m.json`，`seq=2049, bf16`，31.71B `mixture_v3` 语料）：
-* **单卡算子与编译优化**（`records/v3_pilot/l40_mfu_bench/single_gpu_matrix.json`）：通过显式展开 RoPE 实数运算避开 TorchInductor 复数回退并切换 `cudnn` SDPA，单卡 L40 吞吐从 `13,842 tok/s`（`33.0% MFU`, `28.2 GB`, `bsz=4`, `compile=False`）提升至 `20,125 tok/s`（`48.0% MFU`, `20.8 GB`, `bsz=4`, `compile=True`）及 **`20,279 tok/s`（`48.4% MFU`, `+46.5%`, `bsz=8`, `compile=True`）**。
-* **四卡 DDP 扩展效率**：`cudnn + compile=True + bsz=8` 实测稳态总吞吐 **`78,677 tok/s`**（单卡线性扩展效率 **`97.0%`**），较 `pretrain_v3` 第 2,100 步暂停前基线（`51,065 tok/s`）**提速 `+54.1%`**。
+### 3. Phase 3：Whetstone-645M 4×L40 系统吞吐与 MFU 调优（v2）
+围绕 644,949,504 参数双语模型（`configs/whetstone_645m.json`，`seq=2049, bf16`，31.71B `mixture_v3` 语料），在 **100% 兼容原 `step_2100_checkpoint.pth`** 下落地 `F.rms_norm` + BF16 残差流 + `chunk=2048` L2-分块 Cross-Entropy + 内层 `torch.compile` + PCIe `bf16_compress_hook` + `num_workers=2` 零 `all_reduce` 窗口：
+* **单卡算子与显存优化**（`records/v3_pilot/l40_mfu_bench/single_gpu_opt_v2.json`）：`cudnn + compile=True` 下 `bsz=4` 达 `20,657 tok/s`（`49.3%` 标称 MFU, `19.73 GB`），`bsz=8` 达 **`20,764 tok/s`（`49.6%` 标称 MFU, `28.47 GB`）**，较优化前 `30.72 GB` 节省 `2.25 GB` 显存，较早期基线 `13,842 tok/s` 提速 **`+50.0%`**。
+* **四卡 DDP 真实数据端到端**（`records/v3_pilot/l40_mfu_bench/ddp_4gpu_opt_v2.json`）：冷启动 steps 2–4 达 **`79.7k–80.0k tok/s`**，steps 2–12 稳态 **`77,670.2 tok/s`**（较原 `pretrain_v3` 停机基线 `51,065 tok/s` **提速 `+52.1%–56.7%`**），`nvidia-smi` 遥测证实已达 L40 `300W` 功耗墙降频后物理算力上限的 **`~85%`**。已验证 `step_2100 → 2102` 从 `bsz=4` 无损升级至 `bsz=8` 精确续训（`77,192 tok/s`）。
 
 ---
 
@@ -104,13 +104,17 @@ bash scripts/run_verl_pyfunc.sh
 python bench_train.py --dim 1536 --n_layers 24 --n_heads 24 --n_kv_heads 6 \
   --vocab_size 32768 --max_seq_len 2048 --batch_sizes 4 8 --compile --attention_backends default cudnn
 
-# Phase 4 (645M 队列状态检查)
+# Phase 4: 无损升级至 bsz=8 恢复 645M 预训练 / 导出至 HF LlamaForCausalLM 接入 verl
 python launch_645m.py status
+python launch_645m.py plan --micro 8
+python scripts/export_whetstone_to_hf.py \
+  --checkpoint results/pretrain_v3/pretrain_final.pth --tokenizer tokenizer/v1_32k \
+  --out_dir results/hf_whetstone_645m --dtype bfloat16
 ```
 
 ---
 
-## 下一步路线（Phase 4：Whetstone-645M 端到端闭环）
+## 下一步路线（Phase 4：645M × `Qwen2.5` × `verl` 统一闭环）
 
-* **加速恢复 645M 预训练**：从 `results/pretrain_v3/latest_checkpoint.pth`（step `2,100`，1.101B tokens，val PPL `17.08`）恢复；维持 `micro_batch_size=4, accumulation_steps=16` 以确保 `EpochSampler` 样本精确对齐，同时启用 `cudnn + torch.compile`（实测 `48.0% MFU`，4 卡 `~78k tok/s`）。
-* **自研可控基座的双范式代码闭环**：利用 `mixture_v3`（含 `20%` Python 代码）训练出的 645M 基座，开展真实代码风格受控 CPT 干预 → `strategy_split_anneal` vs `GRPO/DAPO` 后训练对比 → OOD 嵌套/树/矩阵函数族评测，彻底贯通“**自研预训练 → 中训练偏置 → 可验证后训练 → L40/vLLM Infra**”全栈验证。详见 [docs/experiment-plan.md](docs/experiment-plan.md)。
+* **WSD 主干 + 可控中训练分支（`~52.7 h`）**：从 `step_2,100` 以 `bsz=8, accum=8, cudnn, compile=True, num_workers=2` 推至 `step_24,000`（`12.58B` token），再分叉 3 条 `1.05B` token 余弦退火分支（`50I/50F` vs `90I/10F` vs `10I/90F`，累计 `13.63B` = `21.1 tok/param`），补齐 `Qwen2.5` 黑盒语料无法提供的**预训练/中训练因果溯源**。
+* **统一工业栈与三尺度外推（`~18–25 h`）**：通过 `scripts/export_whetstone_to_hf.py` 无损导出 `Whetstone-645M` 直通 `verl 0.10.0` + vLLM，并与已完成的 `Qwen2.5-1.5B` 及新增 `Qwen2.5-3B-Base` 共享同一套 `envs/pyfunc_compose.py` 评测集与方法对比（外加 `--explicit_dims --swap_labels` 去混淆表格复核）。详见 [docs/experiment-plan.md](docs/experiment-plan.md)。

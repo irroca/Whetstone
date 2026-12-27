@@ -119,6 +119,8 @@ class MemmapPretrainDataset(Dataset):
     the same as ``PretrainDataset`` at the same ``--max_seq_len``.
     """
 
+    all_targets_valid = True
+
     def __init__(self, data_path, tokenizer, max_length=512):
         super().__init__()
         if max_length < 2:
@@ -159,7 +161,8 @@ class MemmapPretrainDataset(Dataset):
         if not 0 <= index < self.num_windows:
             raise IndexError(f"window {index} out of range for {self.num_windows} windows")
         start = index * self.stride
-        window = torch.from_numpy(self.tokens[start : start + self.max_length].astype(np.int64))
+        arr = np.asarray(self.tokens[start : start + self.max_length], dtype=np.int64)
+        window = torch.from_numpy(arr)
         X = window[:-1]
         Y = window[1:]
         return X, Y, torch.ones_like(Y)

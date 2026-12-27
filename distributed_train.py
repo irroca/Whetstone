@@ -49,22 +49,40 @@ def process_group(args):
 def wrap_model(model, args):
     if args.world_size == 1:
         return model
-    devices = [torch.cuda.current_device()] if args.device.startswith("cuda") else None
+    is_cuda = args.device.startswith("cuda")
+    devices = [torch.cuda.current_device()] if is_cuda else None
     # RoPE is deterministic. There are no running statistics to synchronize.
     parameters = inspect.signature(DistributedDataParallel).parameters
     sync = "forward_sync_buffers" if "forward_sync_buffers" in parameters else "broadcast_buffers"
-    return DistributedDataParallel(model, device_ids=devices, gradient_as_bucket_view=True, **{sync: False})
+    kwargs = {"device_ids": devices, "gradient_as_bucket_view": True, sync: False}
+    if is_cuda:
+        kwargs["bucket_cap_mb"] = 64
+    ddp = DistributedDataParallel(model, **kwargs)
+    if is_cuda and getattr(args, "dtype", "") == "bfloat16" and getattr(args, "ddp_bf16_comm", True):
+        from torch.distributed.algorithms.ddp_comm_hooks import default_hooks as ddp_hooks
+
+        ddp.register_comm_hook(state=None, hook=ddp_hooks.bf16_compress_hook)
+    return ddp
 
 
-def token_weighted_batches(loader, args):
+def token_weighted_batches(loader, args, *, all_targets_valid: bool = False):
     """Weight a mean loss by its share of all targets in an accumulation window.
 
     This handles masked SFT, unequal document lengths and the short last batch.
-    For DDP the denominator stays on-device after a scalar collective.
+    For unpadded full windows (``all_targets_valid=True``), skip the CPU mask
+    reduction and scalar collective entirely.
     """
     iterator = iter(loader)
     while window := list(islice(iterator, args.accumulation_steps)):
-        counts = [int(batch[2].sum()) for batch in window]
+        if all_targets_valid:
+            counts = [int(batch[0].numel()) for batch in window]
+            if len(window) == args.accumulation_steps and len(set(counts)) == 1:
+                weight = 1.0 / len(window)
+                for batch in window:
+                    yield batch, weight
+                continue
+        else:
+            counts = [int(batch[2].sum()) for batch in window]
         total = sum(counts)
         if args.world_size > 1:
             total = torch.tensor(total, device=args.device, dtype=torch.float32)
@@ -107,6 +125,9 @@ def gather_checkpoint_state(args):
     return None
 
 
+IGNORE_ON_RESUME = {"compile", "attention_backend"}
+
+
 def select_checkpoint_rng(checkpoint, args):
     """Validate a full resume and route the appropriate RNG to load_train_state."""
     saved = checkpoint.get("distributed")
@@ -116,7 +137,21 @@ def select_checkpoint_rng(checkpoint, args):
         return
     if saved is None or args.world_size == 1:
         raise ValueError("Cannot change world_size on resume. Use bare final weights for a fresh run.")
-    changed = [key for key, value in resume_signature(args).items() if saved["signature"].get(key) != value]
+    sig = saved["signature"]
+    changed = [
+        key for key, value in resume_signature(args).items()
+        if key not in IGNORE_ON_RESUME and sig.get(key) != value
+    ]
+    if changed and set(changed) <= {"batch_size", "accumulation_steps"}:
+        s_bsz = sig.get("batch_size")
+        s_acc = sig.get("accumulation_steps")
+        if (
+            isinstance(s_bsz, int) and isinstance(s_acc, int)
+            and s_bsz * s_acc == args.batch_size * args.accumulation_steps
+            and (checkpoint["step"] * s_bsz) % args.batch_size == 0
+        ):
+            checkpoint["step"] = (checkpoint["step"] * s_bsz) // args.batch_size
+            changed = []
     if changed:
         raise ValueError(f"DDP resume settings differ from checkpoint: {', '.join(changed)}")
     checkpoint["rng_state"] = saved["rng_by_rank"][args.rank]

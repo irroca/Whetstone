@@ -68,7 +68,7 @@ def test_trial_training_and_study_cannot_pass_the_final_check_together(tmp_path,
 
 def test_trial_and_formal_settings():
     config = job.config()
-    for micro in (4, 2, 1):
+    for micro in (8, 4, 2, 1):
         for pilot in (True, False):
             cmd = job.command(config, Path("output"), micro, pilot)
             def arg(name):
@@ -184,3 +184,20 @@ def test_touch_after_verification_is_detected(tmp_path):
     locked = job.data_signature(tmp_path)
     (tmp_path / "val.bin").write_text("modified")
     assert locked != job.data_signature(tmp_path)
+
+
+def test_compatible_config_allows_execution_upgrades_only():
+    base = job.config()
+    upgraded = json.loads(json.dumps(base))
+    upgraded["train"]["compile"] = not base["train"]["compile"]
+    upgraded["train"]["attention_backend"] = "default"
+    upgraded["train"]["num_workers"] = 4
+    assert job.compatible_config(base, upgraded)
+
+    bad_lr = json.loads(json.dumps(base))
+    bad_lr["train"]["learning_rate"] = 0.001
+    assert not job.compatible_config(base, bad_lr)
+
+    bad_dim = json.loads(json.dumps(base))
+    bad_dim["model"]["dim"] = 768
+    assert not job.compatible_config(base, bad_dim)

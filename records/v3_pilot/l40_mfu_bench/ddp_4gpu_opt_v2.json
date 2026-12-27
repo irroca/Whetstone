@@ -1,0 +1,178 @@
+{
+  "batch_size": 8,
+  "accumulation_steps": 8,
+  "world_size": 4,
+  "compile": true,
+  "attention_backend": "cudnn",
+  "num_workers": 2,
+  "ddp_bf16_comm": true,
+  "bucket_cap_mb": 64,
+  "ce_chunk_size": 2048,
+  "summary": {
+    "run_id": "pretrain_20261227-082327_6290fc",
+    "stage": "pretrain",
+    "status": "completed",
+    "finished_at": "2026-12-27T08:25:33",
+    "duration_s": 125.94,
+    "logged_points": 13,
+    "tokens": 6291456,
+    "tokens_per_s": 49956.5,
+    "last": {
+      "epoch": 1,
+      "loss": 7.953254342079163,
+      "lr": 2.9999999999999997e-05,
+      "grad_norm": 1.0882993936538696,
+      "val_epoch": 1,
+      "val_loss": 7.945228457450867,
+      "val_ppl": 2822.0771123110826,
+      "val_tokens": 327680,
+      "val_batches": 20
+    },
+    "best": {
+      "loss": 7.927011847496033,
+      "val_loss": 7.945228457450867,
+      "val_ppl": 2822.0771123110826
+    },
+    "steps": 12
+  },
+  "steady_steps": "2..12",
+  "steady_tokens": 5767168,
+  "steady_elapsed_s": 74.252,
+  "steady_tokens_per_s": 77670.2,
+  "steady_per_gpu_tokens_per_s": 19417.6,
+  "steady_mfu_datasheet_181t": 0.4636,
+  "metrics": [
+    {
+      "step": 1,
+      "split": "train",
+      "elapsed_s": 41.983,
+      "tokens": 524288,
+      "tokens_per_s": 12488.0,
+      "epoch": 1,
+      "loss": 10.569970846176147,
+      "lr": 0.0003,
+      "grad_norm": 3.5157575607299805
+    },
+    {
+      "step": 2,
+      "split": "train",
+      "elapsed_s": 48.536,
+      "tokens": 1048576,
+      "tokens_per_s": 21604.0,
+      "epoch": 1,
+      "loss": 9.65802812576294,
+      "lr": 0.00029453155143795715,
+      "grad_norm": 7.29767370223999
+    },
+    {
+      "step": 3,
+      "split": "train",
+      "elapsed_s": 55.097,
+      "tokens": 1572864,
+      "tokens_per_s": 28547.1,
+      "epoch": 1,
+      "loss": 9.171300888061523,
+      "lr": 0.00027856922693220946,
+      "grad_norm": 4.230551242828369
+    },
+    {
+      "step": 4,
+      "split": "train",
+      "elapsed_s": 61.679,
+      "tokens": 2097152,
+      "tokens_per_s": 34001.3,
+      "epoch": 1,
+      "loss": 9.035565853118896,
+      "lr": 0.0002534061990826134,
+      "grad_norm": 2.564662218093872
+    },
+    {
+      "step": 5,
+      "split": "train",
+      "elapsed_s": 68.424,
+      "tokens": 2621440,
+      "tokens_per_s": 38311.9,
+      "epoch": 1,
+      "loss": 8.98303508758545,
+      "lr": 0.00022108102675525465,
+      "grad_norm": 3.3006443977355957
+    },
+    {
+      "step": 6,
+      "split": "train",
+      "elapsed_s": 75.161,
+      "tokens": 3145728,
+      "tokens_per_s": 41853.1,
+      "epoch": 1,
+      "loss": 8.585283279418945,
+      "lr": 0.0001842125031668935,
+      "grad_norm": 2.0109925270080566
+    },
+    {
+      "step": 7,
+      "split": "train",
+      "elapsed_s": 81.964,
+      "tokens": 3670016,
+      "tokens_per_s": 44775.9,
+      "epoch": 1,
+      "loss": 8.397738695144653,
+      "lr": 0.00014578749683310648,
+      "grad_norm": 1.7768189907073975
+    },
+    {
+      "step": 8,
+      "split": "train",
+      "elapsed_s": 88.71,
+      "tokens": 4194304,
+      "tokens_per_s": 47281.1,
+      "epoch": 1,
+      "loss": 8.169146537780762,
+      "lr": 0.00010891897324474532,
+      "grad_norm": 1.5538718700408936
+    },
+    {
+      "step": 9,
+      "split": "train",
+      "elapsed_s": 95.513,
+      "tokens": 4718592,
+      "tokens_per_s": 49402.7,
+      "epoch": 1,
+      "loss": 8.03457260131836,
+      "lr": 7.659380091738652e-05,
+      "grad_norm": 1.237374186515808
+    },
+    {
+      "step": 10,
+      "split": "train",
+      "elapsed_s": 102.414,
+      "tokens": 5242880,
+      "tokens_per_s": 51193.1,
+      "epoch": 1,
+      "loss": 7.930048823356628,
+      "lr": 5.1430773067790515e-05,
+      "grad_norm": 1.0412052869796753
+    },
+    {
+      "step": 11,
+      "split": "train",
+      "elapsed_s": 109.361,
+      "tokens": 5767168,
+      "tokens_per_s": 52735.4,
+      "epoch": 1,
+      "loss": 7.927011847496033,
+      "lr": 3.546844856204286e-05,
+      "grad_norm": 1.0145105123519897
+    },
+    {
+      "step": 12,
+      "split": "train",
+      "elapsed_s": 116.235,
+      "tokens": 6291456,
+      "tokens_per_s": 54127.1,
+      "epoch": 1,
+      "loss": 7.953254342079163,
+      "lr": 2.9999999999999997e-05,
+      "grad_norm": 1.0882993936538696
+    }
+  ]
+}

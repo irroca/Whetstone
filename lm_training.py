@@ -94,7 +94,11 @@ def _run(stage, args, dataset_cls, weights):
     with recording as recorder:
         if primary:
             print(f"run: {recorder.run_dir}")
-        step = lm_step(training_model, args, ctx, compile=getattr(args, "compile", False))
+        step = lm_step(
+            training_model, args, ctx,
+            compile=getattr(args, "compile", False),
+            all_targets_valid=getattr(ds, "all_targets_valid", False),
+        )
         initial_step = state.global_step
         state = train(
             training_model, optimizer, scaler, ds, args, step,

@@ -1,7 +1,7 @@
 import torch
 import torch.nn.functional as F
 
-from losses import dpo_loss, kd_loss, masked_cross_entropy, sequence_logprobs
+from losses import chunked_cross_entropy, dpo_loss, kd_loss, masked_cross_entropy, sequence_logprobs
 
 
 def test_masked_cross_entropy_ignores_zeros():
@@ -99,3 +99,35 @@ def test_dpo_loss_prefers_higher_chosen_advantage():
     )
     assert loss_a < loss_b
     assert torch.isfinite(loss_a) and torch.isfinite(loss_b)
+
+
+def test_chunked_cross_entropy_matches_masked_cross_entropy_value_and_grads():
+    torch.manual_seed(42)
+    b, t, d, v = 3, 5, 8, 17
+    h_ref = torch.randn(b, t, d, requires_grad=True)
+    w_ref = torch.randn(v, d, requires_grad=True)
+    h_opt = h_ref.detach().clone().requires_grad_(True)
+    w_opt = w_ref.detach().clone().requires_grad_(True)
+    targets = torch.randint(0, v, (b, t))
+
+    # Partial mask, chunk_size=7 crosses batch/token boundaries (15 tokens -> 7, 7, 1)
+    mask = torch.ones(b, t)
+    mask[0, 3:] = 0
+    mask[2, 4] = 0
+    loss_ref = masked_cross_entropy(F.linear(h_ref, w_ref), targets, mask)
+    loss_ref.backward()
+    loss_opt = chunked_cross_entropy(h_opt, w_opt, targets, mask, chunk_size=7)
+    loss_opt.backward()
+    torch.testing.assert_close(loss_opt, loss_ref, atol=1e-6, rtol=1e-5)
+    torch.testing.assert_close(h_opt.grad, h_ref.grad, atol=1e-6, rtol=1e-5)
+    torch.testing.assert_close(w_opt.grad, w_ref.grad, atol=1e-6, rtol=1e-5)
+
+    # mask=None unpadded fast path
+    h_ref.grad = w_ref.grad = h_opt.grad = w_opt.grad = None
+    loss_ref2 = masked_cross_entropy(F.linear(h_ref, w_ref), targets, torch.ones(b, t))
+    loss_ref2.backward()
+    loss_opt2 = chunked_cross_entropy(h_opt, w_opt, targets, None, chunk_size=7)
+    loss_opt2.backward()
+    torch.testing.assert_close(loss_opt2, loss_ref2, atol=1e-6, rtol=1e-5)
+    torch.testing.assert_close(h_opt.grad, h_ref.grad, atol=1e-6, rtol=1e-5)
+    torch.testing.assert_close(w_opt.grad, w_ref.grad, atol=1e-6, rtol=1e-5)

@@ -118,12 +118,11 @@ def bench(config, args, batch_size: int, compiled: bool, attention: str = "defau
     generator = torch.Generator().manual_seed(0)
     x = torch.randint(config.vocab_size, (batch_size, seq), generator=generator).to(args.device)
     y = torch.randint(config.vocab_size, (batch_size, seq), generator=generator).to(args.device)
-    mask = torch.ones(batch_size, seq, device=args.device)
 
     def update():
         for _ in range(args.accumulation_steps):
             with ctx:
-                loss = loss_fn(x, y, mask) / args.accumulation_steps
+                loss = loss_fn(x, y, None) / args.accumulation_steps
             (scaler.scale(loss) if scaler is not None else loss).backward()
         optimizer_step(model, optimizer, scaler, args.grad_clip)
 

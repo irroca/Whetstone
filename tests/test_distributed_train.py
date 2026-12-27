@@ -90,6 +90,26 @@ def _worker(rank, port, tmp):
     sys.argv = ["pretrain", *train, "--save_dir", str(tmp / "resumed"),
                 "--resume_from", str(tmp / "full/latest_checkpoint.pth")]
     pretrain.main()
+    # Execution-only settings (attention_backend) and sample-aligned micro-batch
+    # rescaling (bsz=1,accum=2 -> bsz=2,accum=1 at consumed=6 examples) must match exactly.
+    rescaled = [
+        x for i, x in enumerate(train)
+        if not (i > 0 and train[i - 1] in ("--batch_size", "--accumulation_steps"))
+        and x not in ("--batch_size", "--accumulation_steps")
+    ]
+    sys.argv = [
+        "pretrain", *rescaled, "--batch_size", "2", "--accumulation_steps", "1",
+        "--attention_backend", "cudnn", "--save_dir", str(tmp / "rescaled"),
+        "--resume_from", str(tmp / "full/latest_checkpoint.pth"),
+    ]
+    pretrain.main()
+    with pytest.raises(ValueError, match="batch_size|accumulation_steps"):
+        sys.argv = [
+            "pretrain", *rescaled, "--batch_size", "2", "--accumulation_steps", "2",
+            "--save_dir", str(tmp / "wrong_bs"),
+            "--resume_from", str(tmp / "full/latest_checkpoint.pth"),
+        ]
+        pretrain.main()
     for field, changed in (("warmup_ratio", "0.1"), ("max_steps", "3"), ("seed", "55")):
         sys.argv = ["pretrain", *train, "--save_dir", str(tmp / "wrong"),
                     "--resume_from", str(tmp / "full/latest_checkpoint.pth"), f"--{field}", changed]
@@ -158,10 +178,12 @@ def test_gloo_pretrain_and_sft_single_writer_global_tokens_and_exact_resume(tmp_
 
     full = torch.load(tmp_path / "full/pretrain_final.pth", map_location="cpu", weights_only=True)
     resumed = torch.load(tmp_path / "resumed/pretrain_final.pth", map_location="cpu", weights_only=True)
+    rescaled = torch.load(tmp_path / "rescaled/pretrain_final.pth", map_location="cpu", weights_only=True)
     assert "tok_embeddings.weight" in full
-    assert full.keys() == resumed.keys()
+    assert full.keys() == resumed.keys() == rescaled.keys()
     for name in full:
         assert torch.equal(full[name], resumed[name]), name
+        torch.testing.assert_close(rescaled[name], full[name], atol=1e-6, rtol=1e-5)
 
     # Different assistant-mask lengths across ranks and accumulation batches.
     # With dropout disabled, DDP must match one global masked-token objective.

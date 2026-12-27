@@ -1,31 +1,37 @@
 # Whetstone 当前项目状态（Live Status）
 
 **更新日期**：2026-12-27  
-**研究与工程基线**：v5 主线已完成 Phase 1–3；仓库已按[实验计划](experiment-plan.md)清理旧版遗留脚本与历史草案。  
+**当前进展**：Phase 1–3 与 **预训练提速 v2 + 无损 HF 导出 + `step_2100 → 2102` 样本对齐续训校验** 已全部完成，现已具备一键启动 Phase 4（**645M WSD + 可控中训练 + `Qwen2.5-3B` + `verl` 一体化闭环**）条件。完整计划见 [docs/experiment-plan.md](experiment-plan.md)。
+
 **回归验证**：
-- 远端 CUDA 4×L40 环境（`/workspace/Whetstone`）：`HF_HUB_OFFLINE=1 .venv/bin/python -m pytest tests/ -q` → `760 passed, 1 skipped`
-- 本地 macOS（清理与同步后）：`HF_HUB_OFFLINE=1 .venv/bin/python -m pytest tests/ -q`
+- 远端 4×L40 CUDA：`.venv/bin/python -m pytest tests/ -q -rs` → **`764 passed, 1 skipped in 70.45s`**（跳过项 `test_train_utils.py:177` 仅适用于 Apple Silicon）。
+- 本地 macOS：提交前执行全量回归验证。
 
 ---
 
-## 1. 已完成实验与工程交付
+## 1. 预训练提速 v2 实测结果（`records/v3_pilot/l40_mfu_bench/`）
 
-- **Phase 1（99.5M 白盒机制消融）**：
-  - 完成 3 种子正反标签交换对照（`--swap_labels`，`records/v5_whitebox/phase1_summary.json`）：剥离首 token `'A'` 约 `+16 pp` 先验偏置（平衡组 B 在默认与交换标签下分别选择 token `'A'` `66.33%` 和 `66.06%`）。
-  - 完成 `2×3` 五方法对照与 `4×2`/`2×4` 长度混淆诊断（`v5_rect_deconf`），定位出 `2×3` 与 `3×2` 在 `v1_32k` 分词下同为 17 tokens 触发的长度捷径，以及 99.5M 在 3 数加法上的能力门槛（`Forced-A=3.29%`）。
-  - 完成 2×2 桥接因子对照（`records/v5_whitebox/bridge_factorial.json`）：当短 SFT 将弱势方案推过可用门槛后，`split_explore` 相比 `joint` 将 `Forced-B` 从 `3.58%` 提升至 `12.92%`（`+9.34 pp`）。
-- **Phase 2（`Qwen2.5-1.5B` 双范式 Python RLVR + `verl`）**：
-  - 构建 AST 严格双范式可验证代码环境 `envs/pyfunc_compose.py`（10 个域内族 → 6 个未见嵌套/树/矩阵域外族）。
-  - 3 种子主实验（`records/v5_summary/all_metrics.json`）：`strategy_split_anneal` 相比 `biased_grpo_joint`、`biased_grpo_dapo` 和 `balanced_grpo_joint` 在 OOD `Pass@1` 上分别取得 **`+2.36 pp`**（95% CI `[+0.09, +4.72]`）、**`+4.77 pp`**（95% CI `[+2.31, +7.22]`）和 **`+4.03 pp`**（95% CI `[+1.06, +7.27]`）的显著提升，同时域内 `P(F)` 保留在 `14.44%`（对比基线 `6.99% / 6.94%`）。
-  - 基础设施对比：vLLM PagedAttention 采样达 `10,005.8 tok/s`（相对 HF SDPA `1,352.6 tok/s` 提速 **`7.40×`**）；4 卡 L40 `verl 0.10.0`（FSDP + vLLM + Prefix Caching）闭环稳态 **`7.90s/step`**、Actor MFU `29.9%~30.7%`，并在 `verl` 下 5 步重现 `is_functional: 41.1% → 0.0%` 策略坍缩（`records/v5_qwen_code/verl_metrics_extracted.json`）。
-- **Phase 3（645M 4×L40 系统吞吐与 MFU 调优）**：
-  - 实测矩阵存于 `records/v3_pilot/l40_mfu_bench/`：单卡 L40 通过 `cudnn` + `torch.compile` + `bsz=8` 达 **`20,279 tok/s`（`48.4% MFU`，`+46.5%`）**；4 卡 DDP 稳态 **`78,677 tok/s`（`97.0%` 扩展效率，较 `pretrain_v3` 基线提速 `+54.1%`）**。
+- **单卡 `bench_train.py`（`single_gpu_opt_v2.json`）**：
+  - `cudnn, bsz=4, compile=True`：**`20,657 tok/s`**（`19.73 GB`, `89.3 TFLOPS`, **`49.3%` 标称 MFU**）。
+  - `cudnn, bsz=8, compile=True`：**`20,764 tok/s`**（`28.47 GB`, `89.7 TFLOPS`, **`49.6%` 标称 MFU**，显存较优化前 `30.72 GB` 降低 `2.25 GB`）。
+- **四卡 L40 DDP 端到端（`ddp_4gpu_opt_v2.json`，真实 `datasets/mixture_v3/val.bin`，`num_workers=2`）**：
+  - 冷启动 steps 2–4：`79,655–80,007 tok/s`（相对 `pretrain_v3` 基线 `51,065.1 tok/s` 提速 **`+56.7%`**）。
+  - steps 2–12 稳态均值：**`77,670.2 tok/s`**（`19,417.6 tok/s/GPU`, **`46.36%` 标称 MFU**，相对基线 **`+52.1%`**）。
+- **300W TDP 物理算力墙测定**：`nvidia-smi` 实时采样证实，4 卡持续稠密 BF16 满载触及 `300W` 功耗墙后，SM 频率由 `2490 MHz` Boost（`181.05 TFLOPS`）降至 **`1365–1455 MHz`**（物理顶板 `~102.5 TFLOPS`），当前已利用物理算力上限的 **`~85%`**。`bsz=12` 进一步降频至 `1245–1275 MHz`（`72.6k tok/s`），确认 **`bsz=8, accum=8`** 为最优甜点。
+- **非破坏性续训校验（`step_2100 → 2102`）**：原 `results/pretrain_v3/step_2100_checkpoint.pth`（`bsz=4, accum=16, consumed=33,600`）已实测以 `bsz=8, accum=8, cudnn, compile=True, num_workers=2` 无损续训（游标自动换算至 `16,800 → 16,808 → 16,816`）：step 2101 `loss=2.9045` / 8-batch `val=2.9740 (ppl=19.57)`，step 2102 `loss=2.7311`（**`77,192 tok/s`**）。远端 `results/pretrain_v3/` SHA-256 未改动，4 张 L40 已归还空闲（`0 MiB, 0%`）。
 
 ---
 
-## 2. Whetstone-645M（`pretrain_v3`）远端断点现状
+## 2. 已完成 Phase 1–2 要点
 
-- **当前状态**：`stage = "paused"`（已优雅退出队列，4 张 L40 显存完全空闲）。
-- **训练进度**：`global_step = 2100 / 60492`（每步 524,288 tokens，累计训练 **`1,101,004,800`** tokens），`consumed_batches = 33600`（`batch_size = 4, accumulation_steps = 16`），train loss `2.7972`，最近验证（step 2000）val loss `2.8377`（PPL `17.08`）。
-- **语料**：`datasets/mixture_v3/` 已打包与去污染验收完成——7 来源共采集 `32.00B` tokens，去污染剔除 `6,859` 篇后切分 `27,134,993` 篇训练集（打包 `31,714,817,376` tokens）、`137,050` 篇验证集与 `137,332` 篇留出集（见 `records/composition_pilot/corpus_v3_split.json`）。
-- **续训关键建议**：`results/pretrain_v3/layout.json` 与原配置使用 `compile=false, attention_backend="default", micro=4`，实测仅 `51,065 tok/s`。续训时请保持 `batch_size=4, accumulation_steps=16` 以确保 `EpochSampler` 与 `consumed_batches=33600` 位对齐，同时开启 `attention_backend=cudnn` 与 `compile=True`（单卡实测 `20,125 tok/s`，`48.0% MFU`，与 `bsz=8` 相差 <1%），可将 4 卡速度提升至 `~78k tok/s` 并衔接 Phase 4 下游实验。
+- **Phase 1（99.5M 白盒）**：完成正反标签交换（剥离 `+16 pp` `'A'` 先验）、`2×3/3×2` 17-token 长度碰撞诊断（已补充 `--explicit_dims` 修复并在单测验证）及 2×2 桥接因子对照（`Forced-B: 3.58% → 12.92%`）。
+- **Phase 2（`Qwen2.5-1.5B` + `verl`）**：3 种子主实验 `strategy_split_anneal` 相比 `grpo_joint` / `grpo_dapo` / `balanced_joint` 在未见 OOD 族上提升 **`+2.36 / +4.77 / +4.03 pp`**（95% Bootstrap CI 全严格大于零）；vLLM 提速 `7.40×`；4 卡 `verl 0.10.0` 闭环 `7.90s/step`。
+
+---
+
+## 3. 下一步启动命令（Phase 4）
+
+- 启动 Stage A（`step_2100 →` 目标步数，`bsz=8, accum=8, cudnn, compile=True, num_workers=2`）：
+  `python launch_645m.py run --micro 8`
+- 完成后无损导出 HF `LlamaForCausalLM` 直通 `verl` / vLLM：
+  `python scripts/export_whetstone_to_hf.py --checkpoint results/pretrain_v3/pretrain_final.pth --tokenizer tokenizer/v1_32k --out_dir results/hf_whetstone_645m --dtype bfloat16`

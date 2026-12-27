@@ -19,9 +19,19 @@ OUT = Path("results/pretrain_v3")
 GPU_LOCK_DIR = Path(__file__).resolve().parent / "results" / ".gpu"
 CONFIG = Path("configs/whetstone_645m.json")
 DATA = Path("datasets/mixture_v3")
-MICROS = (4, 2, 1)
+MICROS = (8, 4, 2, 1)
 TRIAL_STEPS = 20
 TARGETS = 524288
+COMPAT_TRAIN_KEYS = {"compile", "attention_backend", "num_workers"}
+
+
+def compatible_config(old_cfg, new_cfg):
+    """Allow execution-only upgrades (compile / attention / workers) when resuming."""
+    if old_cfg["model"] != new_cfg["model"]:
+        return False
+    old_t = {k: v for k, v in old_cfg["train"].items() if k not in COMPAT_TRAIN_KEYS}
+    new_t = {k: v for k, v in new_cfg["train"].items() if k not in COMPAT_TRAIN_KEYS}
+    return old_t == new_t
 
 
 def config():
@@ -217,7 +227,7 @@ def data_signature(root):
             for s in ((root / name).stat() for name in files)]
 
 
-def run(out, build=False):
+def run(out, build=False, micro_override=None):
     with lock(out):
         micro, checkpoint = resume(out)
 
@@ -233,8 +243,14 @@ def run(out, build=False):
             receipt = hashlib.sha256((DATA / "verified.json").read_bytes()).hexdigest()
             if micro:
                 layout = json.loads((out / "layout.json").read_text())
-                if layout["config"] != cfg or layout["corpus"] != receipt:
+                if not compatible_config(layout["config"], cfg) or layout["corpus"] != receipt:
                     raise ValueError("training configuration or corpus changed after the trial")
+                target_micro = micro_override or micro
+                if target_micro != micro or layout["config"] != cfg:
+                    micro = target_micro
+                    write(out / "layout.json", dict(micro=micro, trial=layout.get("trial", ""), config=cfg, corpus=receipt))
+            elif micro_override is not None:
+                micro = micro_override
 
             def ready():
                 wait_idle(state)
@@ -280,9 +296,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("action", choices=("plan", "status", "run"))
     p.add_argument("--build", action="store_true", help="prepare the v3 corpus first, with network on CPU only")
+    p.add_argument("--micro", type=int, choices=MICROS, default=None,
+                   help="override micro-batch size per GPU (e.g. upgrade paused run from 4 to 8)")
     args = p.parse_args()
     if args.action == "plan":
-        print(shlex.join(command(config(), OUT, MICROS[0], False)))
+        print(shlex.join(command(config(), OUT, args.micro or MICROS[0], False)))
     elif args.action == "status":
         path = OUT / "state.json"
         print(path.read_text() if path.exists() else "not started")
@@ -294,7 +312,7 @@ def main():
         signal.signal(signal.SIGTERM, stop)
         if signal.getsignal(signal.SIGHUP) != signal.SIG_IGN:
             signal.signal(signal.SIGHUP, stop)
-        run(OUT, args.build)
+        run(OUT, args.build, micro_override=args.micro)
 
 
 if __name__ == "__main__":

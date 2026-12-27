@@ -9,7 +9,7 @@
 | `v5_qwen_code/` | **Phase 2（`Qwen2.5-1.5B` + `verl`）** | 零样本/冷启动评估（`base_zeroshot.json`, `light_*_eval.json`）、HF vs vLLM 采样基准（`bench_hf.json`, `bench_vllm.json`）以及 4 卡 `verl 0.10.0` FSDP+vLLM 训练抽取指标与脱敏运行日志（`verl_metrics_extracted.json`, `verl_run.log`） |
 | `composition_pilot/` | **白盒基础先导（99.5M 表格 CPT）** | 严格等量受控 CPT 干预（R / B / C / XR / XC / J / N）、单步技能探针与 3×2 先导诊断；全量重算：`python records/composition_pilot/summarize.py` |
 | `v4_transfer/` | **真实语言先导（GSM8K）** | 独立英文应用题隔离迁移小样本检查；重算：`python records/v4_transfer/summarize.py` |
-| `v3_pilot/` | **早期现象复核 & 645M 系统基准** | `rl/`（99.5M 三位数加减法 3 种子坍缩轨迹）、`skills/`（裸基座单步技能探针）、`l40/`（645M 20 步 4 卡预检）与 `l40_mfu_bench/`（Phase 3 L40 `cudnn` + `torch.compile` + 4 卡 DDP MFU 基准矩阵） |
+| `v3_pilot/` | **早期现象复核 & 645M 系统基准** | `rl/`（99.5M 三位数加减法 3 种子坍缩轨迹）、`skills/`（裸基座单步技能探针）、`l40/`（645M 20 步 4 卡预检）与 `l40_mfu_bench/`（Phase 3 v1 与 **v2** `F.rms_norm` + `chunk=2048` CE + `bf16_compress_hook` + 4 卡 DDP 实测矩阵：`single_gpu_opt_v2.json`, `ddp_4gpu_opt_v2.json`） |
 
 ## 工具命令
 

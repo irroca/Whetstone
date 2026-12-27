@@ -30,6 +30,47 @@ def masked_cross_entropy(
     return (loss * mask).sum() / denom
 
 
+def chunked_cross_entropy(
+    hidden: torch.Tensor,
+    weight: torch.Tensor,
+    targets: torch.Tensor,
+    mask: Optional[torch.Tensor] = None,
+    chunk_size: int = 2048,
+) -> torch.Tensor:
+    """Linear LM head + mean CE tiled over tokens to stay inside GPU L2 cache.
+
+    Avoids materializing the full ``(B * T, V)`` logits tensor and its gradient
+    at once. Exact match (up to bf16/fp32 reduction order) to
+    ``masked_cross_entropy(F.linear(hidden, weight), targets, mask)``.
+    """
+    flat_h = hidden.reshape(-1, hidden.size(-1))
+    flat_y = targets.reshape(-1)
+    if chunk_size <= 0 or flat_h.size(0) <= chunk_size:
+        logits = F.linear(flat_h, weight)
+        if mask is None:
+            return F.cross_entropy(logits, flat_y)
+        loss = F.cross_entropy(logits, flat_y, reduction="none")
+        flat_m = mask.reshape(-1).to(loss.dtype)
+        return (loss * flat_m).sum() / flat_m.sum().clamp_min(1.0)
+
+    total = torch.zeros((), device=hidden.device, dtype=torch.float32)
+    if mask is None:
+        for s in range(0, flat_h.size(0), chunk_size):
+            hc = flat_h[s : s + chunk_size]
+            yc = flat_y[s : s + chunk_size]
+            total = total + F.cross_entropy(F.linear(hc, weight), yc, reduction="sum")
+        return total / max(1, flat_y.numel())
+
+    flat_m = mask.reshape(-1)
+    for s in range(0, flat_h.size(0), chunk_size):
+        hc = flat_h[s : s + chunk_size]
+        yc = flat_y[s : s + chunk_size]
+        loss_c = F.cross_entropy(F.linear(hc, weight), yc, reduction="none")
+        mc = flat_m[s : s + chunk_size].to(loss_c.dtype)
+        total = total + (loss_c * mc).sum()
+    return total / flat_m.to(torch.float32).sum().clamp_min(1.0)
+
+
 def kd_loss(
     student_logits: torch.Tensor,
     teacher_logits: torch.Tensor,

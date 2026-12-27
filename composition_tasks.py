@@ -79,7 +79,7 @@ def grade(row, text, eos):
                 verified=success and all(checks), step_correct=checks)
 
 
-def _question(family, values, swap_labels=False):
+def _question(family, values, swap_labels=False, explicit_dims=False):
     if family == "distribute":
         a, b, factor = values
         return f"({a}+{b})*{factor}"
@@ -90,10 +90,13 @@ def _question(family, values, swap_labels=False):
             return f"甲店售苹果{x[0]}件、梨{x[1]}件，乙店售苹果{y[0]}件、梨{y[1]}件。共几件？{hint}"
         hint = "A按门店，B按商品。" if swap_labels else "A按商品，B按门店。"
         return f"苹果在甲、乙两店各售{x[0]}件和{x[1]}件，梨各售{y[0]}件和{y[1]}件。共售几件？{hint}"
-    return "\n".join(",".join(map(str, line)) for line in values)
+    grid_text = "\n".join(",".join(map(str, line)) for line in values)
+    if explicit_dims:
+        return f"rows={len(values)} cols={len(values[0])}\n{grid_text}"
+    return grid_text
 
 
-def _split(name, size, families, used, seed, *, swap_labels=False):
+def _split(name, size, families, used, seed, *, swap_labels=False, explicit_dims=False):
     paired = name not in ("sft", "rl")
     if size < 1 or (paired and size % 2):
         raise ValueError(f"{name} size must be positive, and even for paired evaluation")
@@ -123,7 +126,8 @@ def _split(name, size, families, used, seed, *, swap_labels=False):
             result = sum(flat)
         for orientation, values in enumerate(tables):
             entry = dict(id=f"{pair_id}-{orientation}", pair_id=pair_id, family=family,
-                         values=values, question=_question(family, values, swap_labels=swap_labels),
+                         values=values,
+                         question=_question(family, values, swap_labels=swap_labels, explicit_dims=explicit_dims),
                          answer=str(result))
             if swap_labels:
                 entry["swap_labels"] = True
@@ -137,7 +141,7 @@ def _sft(rows, plans):
 
 
 def build(out_dir, seed=2026, *, train_families=("grid2",), rl_families=None,
-          eval_family="grid2", hard_families=HARD, swap_labels=False, **sizes):
+          eval_family="grid2", hard_families=HARD, swap_labels=False, explicit_dims=False, **sizes):
     out_dir = Path(out_dir)
     rl_fams = train_families if rl_families is None else rl_families
     for key, choices in (("train_families", train_families), ("rl_families", rl_fams),
@@ -156,7 +160,8 @@ def build(out_dir, seed=2026, *, train_families=("grid2",), rl_families=None,
             families = train_families
         elif name == "rl":
             families = rl_fams
-        splits[name] = _split(name, sizes[name], families, used, seed, swap_labels=swap_labels)
+        splits[name] = _split(name, sizes[name], families, used, seed,
+                              swap_labels=swap_labels, explicit_dims=explicit_dims)
     plans = [PLANS[i % 2] for i in range(sizes["sft"])]
     random.Random(f"demo:{seed}").shuffle(plans)
     manifest = dict(version="composition_v1", seed=seed, sizes=sizes, train_families=list(train_families),
@@ -166,6 +171,8 @@ def build(out_dir, seed=2026, *, train_families=("grid2",), rl_families=None,
         manifest["rl_families"] = list(rl_fams)
     if swap_labels:
         manifest["swap_labels"] = True
+    if explicit_dims:
+        manifest["explicit_dims"] = True
     if eval_family != "grid2":
         manifest["eval_family"] = eval_family
     if tuple(hard_families) != HARD:
@@ -200,6 +207,8 @@ def main(argv=None):
     parser.add_argument("--eval_family", choices=FAMILIES, default="grid2")
     parser.add_argument("--hard_families", nargs="+", choices=FAMILIES, default=list(HARD))
     parser.add_argument("--swap_labels", action="store_true")
+    parser.add_argument("--explicit_dims", action="store_true",
+                        help="prepend rows=H cols=W header to avoid 2x3/3x2 token-length collisions")
     for name, count in SIZES.items():
         parser.add_argument("--"+name, default=count, type=int)
     args = parser.parse_args(argv)

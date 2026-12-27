@@ -24,13 +24,13 @@
     "adam_beta1": 0.9,
     "adam_beta2": 0.95,
     "grad_clip": 1.0,
-    "num_workers": 0,
+    "num_workers": 2,
     "seed": 1337,
     "log_step": 10,
     "save_step": 100,
     "val_every": 500,
     "val_batches": 64,
-    "compile": false,
-    "attention_backend": "default"
+    "compile": true,
+    "attention_backend": "cudnn"
   }
 }

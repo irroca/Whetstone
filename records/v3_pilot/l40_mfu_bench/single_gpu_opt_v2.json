@@ -1,0 +1,44 @@
+{
+  "device": "NVIDIA L40",
+  "torch": "2.10.0+cu128",
+  "dtype": "bfloat16",
+  "max_seq_len": 2049,
+  "accumulation_steps": 8,
+  "config": {
+    "dim": 1536,
+    "n_layers": 24,
+    "n_heads": 24,
+    "n_kv_heads": 6,
+    "hidden_dim": 4096,
+    "vocab_size": 32768
+  },
+  "flops_per_token": 4322230272,
+  "attention_kernels": {
+    "flash": "ok",
+    "cudnn": "ok"
+  },
+  "rows": [
+    {
+      "batch_size": 4,
+      "compile": true,
+      "attention": "cudnn",
+      "status": "ok",
+      "tokens_per_s": 20657.090290766366,
+      "update_s": 3.172566856102397,
+      "peak_memory_gb": 19.72849941253662,
+      "tflops": 89.28470098618767,
+      "mfu": 0.49314941168841575
+    },
+    {
+      "batch_size": 8,
+      "compile": true,
+      "attention": "cudnn",
+      "status": "ok",
+      "tokens_per_s": 20764.321485171982,
+      "update_s": 6.312366146594286,
+      "peak_memory_gb": 28.465529441833496,
+      "tflops": 89.74817890075035,
+      "mfu": 0.4957093559831557
+    }
+  ]
+}
