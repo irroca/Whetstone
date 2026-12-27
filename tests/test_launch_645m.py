@@ -201,3 +201,11 @@ def test_compatible_config_allows_execution_upgrades_only():
     bad_dim = json.loads(json.dumps(base))
     bad_dim["model"]["dim"] = 768
     assert not job.compatible_config(base, bad_dim)
+
+
+def test_stop_at_step_command_and_pause(tmp_path):
+    cmd = job.command(job.config(), tmp_path, 8, False, checkpoint=tmp_path / "latest_checkpoint.pth", stop_at_step=24000)
+    assert cmd[cmd.index("--stop_at_step") + 1] == "24000"
+    assert cmd[cmd.index("--max_steps") + 1] == "0"
+    assert cmd[cmd.index("--batch_size") + 1] == "8"
+    assert cmd[cmd.index("--accumulation_steps") + 1] == "8"

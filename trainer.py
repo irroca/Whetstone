@@ -17,6 +17,7 @@ here, so three properties hold for all four stages at once:
 from __future__ import annotations
 
 import math
+import os
 from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
@@ -196,7 +197,10 @@ def train(
     state = state or TrainState()
     args.total_steps = getattr(args, "total_steps", None) or total_updates(dataset, args)
     max_steps = getattr(args, "max_steps", 0) or 0
+    stop_at_step = getattr(args, "stop_at_step", 0) or 0
     if max_steps and state.global_step >= max_steps:
+        return state
+    if stop_at_step and state.global_step >= stop_at_step:
         return state
     batches = batches_per_epoch(dataset, args)
     world_size = getattr(args, "world_size", 1)
@@ -256,18 +260,24 @@ def train(
         state.step = consumed
         last.update(epoch=epoch, consumed=consumed, lr=lr, grad_norm=grad_norm)
         done = bool(max_steps) and state.global_step >= max_steps
-        if state.global_step == 1 or (args.log_step and state.global_step % args.log_step == 0) or done:
+        stopped = bool(stop_at_step) and state.global_step >= stop_at_step and not done
+        if state.global_step == 1 or (args.log_step and state.global_step % args.log_step == 0) or done or stopped:
             log(**last)
-        if evaluate is not None and should_evaluate(state.global_step, args):
+        if evaluate is not None and (should_evaluate(state.global_step, args) or (stopped and args.val_every)):
             stats = evaluate()
             print("  val: " + " ".join(f"{key}={_fmt(value)}" for key, value in stats.items()))
             if recorder is not None:
                 recorder.log_eval(state.global_step, epoch=epoch + 1, **stats)
             if wandb is not None:
                 wandb.log({**{f"val_{k}": v for k, v in stats.items()}, "global_step": state.global_step})
-        if args.save_step and state.global_step % args.save_step == 0:
+        if (args.save_step and state.global_step % args.save_step == 0) or stopped:
             checkpoint("latest", epoch, consumed)
-        return done
+            if stopped and rank == 0:
+                latest = f"{args.save_dir}/latest_checkpoint.pth"
+                snap = f"{args.save_dir}/step_{state.global_step}_checkpoint.pth"
+                if os.path.exists(latest) and not os.path.exists(snap):
+                    os.link(latest, snap)
+        return done or stopped
 
     model.train()
     for epoch in range(state.epoch, args.epochs):

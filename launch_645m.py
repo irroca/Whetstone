@@ -115,7 +115,7 @@ def wait_idle(state):
             time.sleep(60)
 
 
-def command(cfg, out, micro, pilot, checkpoint=None):
+def command(cfg, out, micro, pilot, checkpoint=None, stop_at_step=0):
     if micro not in MICROS:
         raise ValueError("unknown microbatch")
     opts = {**cfg["model"], **cfg["train"], "save_dir": out, "batch_size": micro,
@@ -123,8 +123,11 @@ def command(cfg, out, micro, pilot, checkpoint=None):
     if pilot:
         opts.update(max_steps=TRIAL_STEPS, save_step=TRIAL_STEPS, val_batches=4,
                     warmup_ratio=0.1, val_every=TRIAL_STEPS, log_step=1)
-    elif checkpoint:
-        opts["resume_from"] = checkpoint
+    else:
+        if checkpoint:
+            opts["resume_from"] = checkpoint
+        if stop_at_step:
+            opts["stop_at_step"] = stop_at_step
     cmd = [sys.executable, "-m", "torch.distributed.run", "--nnodes", "1", "--nproc_per_node", "4",
            "--master_addr", "127.0.0.1", "--master_port", os.getenv("MASTER_PORT", "29645"), "pretrain.py"]
     for name, value in opts.items():
@@ -227,7 +230,7 @@ def data_signature(root):
             for s in ((root / name).stat() for name in files)]
 
 
-def run(out, build=False, micro_override=None):
+def run(out, build=False, micro_override=None, stop_at_step=0):
     with lock(out):
         micro, checkpoint = resume(out)
 
@@ -279,11 +282,18 @@ def run(out, build=False, micro_override=None):
             while True:
                 ready()
                 try:
-                    launch(command(cfg, out, micro, False, checkpoint), out / "train.log", "training", state)
+                    launch(command(cfg, out, micro, False, checkpoint, stop_at_step=stop_at_step),
+                           out / "train.log", "training", state)
                     break
                 except Occupied:
                     state("yielding_gpu")
                     micro, checkpoint = resume(out)
+            if stop_at_step:
+                snap = out / f"step_{stop_at_step}_checkpoint.pth"
+                if not snap.is_file():
+                    raise ValueError(f"missing paused snapshot {snap}")
+                state("paused", target_step=stop_at_step, snapshot=str(snap), auto_resume=False)
+                return
             if not all((out / name).is_file() for name in ("pretrain_final.pth", "pretrain_final.config.json")):
                 raise ValueError("missing final weights or architecture")
             state("complete")
@@ -298,9 +308,11 @@ def main():
     p.add_argument("--build", action="store_true", help="prepare the v3 corpus first, with network on CPU only")
     p.add_argument("--micro", type=int, choices=MICROS, default=None,
                    help="override micro-batch size per GPU (e.g. upgrade paused run from 4 to 8)")
+    p.add_argument("--stop_at_step", type=int, default=0,
+                   help="pause cleanly and snapshot after reaching this global step (keeps LR schedule)")
     args = p.parse_args()
     if args.action == "plan":
-        print(shlex.join(command(config(), OUT, args.micro or MICROS[0], False)))
+        print(shlex.join(command(config(), OUT, args.micro or MICROS[0], False, stop_at_step=args.stop_at_step)))
     elif args.action == "status":
         path = OUT / "state.json"
         print(path.read_text() if path.exists() else "not started")
@@ -312,7 +324,7 @@ def main():
         signal.signal(signal.SIGTERM, stop)
         if signal.getsignal(signal.SIGHUP) != signal.SIG_IGN:
             signal.signal(signal.SIGHUP, stop)
-        run(OUT, args.build, micro_override=args.micro)
+        run(OUT, args.build, micro_override=args.micro, stop_at_step=args.stop_at_step)
 
 
 if __name__ == "__main__":

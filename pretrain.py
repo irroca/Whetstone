@@ -33,6 +33,13 @@ def main():
         help="SDPA backend order: 'cudnn' tries cuDNN's fused attention before flash, 1.5x faster "
              "on an H800; bench_train.py --attention_backends compares them on a card",
     )
+    parser.add_argument(
+        "--stop_at_step",
+        type=int,
+        default=0,
+        help="pause cleanly after logging, validating (if due), and snapshotting at this global "
+             "step without changing the LR schedule total_steps or resume signature",
+    )
     args = parser.parse_args()
     set_attention_backend(args.attention_backend)
 

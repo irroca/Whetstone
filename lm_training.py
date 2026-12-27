@@ -107,6 +107,11 @@ def _run(stage, args, dataset_cls, weights):
         )
         if not primary:
             return
+        stop_at_step = getattr(args, "stop_at_step", 0) or 0
+        if stop_at_step and state.global_step >= stop_at_step and state.global_step < args.total_steps:
+            recorder.finish(status="paused", steps=state.global_step)
+            print(f"Paused cleanly at step {state.global_step}!")
+            return
         if val_loader is not None and (state.global_step == initial_step or not should_evaluate(state.global_step, args)):
             stats = evaluate()
             print(f"final val: loss={stats['loss']:.4f} ppl={stats['ppl']:.2f}")
