@@ -114,7 +114,13 @@ python scripts/export_whetstone_to_hf.py \
 
 ---
 
-## 下一步路线（Phase 4：645M × `Qwen2.5` × `verl` 统一闭环）
+## Phase 4 已验证成果（645M × `Qwen2.5-1.5B / 3B` × `verl` 统一闭环）
 
-* **WSD 主干 + 可控中训练分支（`~52.7 h`）**：从 `step_2,100` 以 `bsz=8, accum=8, cudnn, compile=True, num_workers=2` 推至 `step_24,000`（`12.58B` token），再分叉 3 条 `1.05B` token 余弦退火分支（`50I/50F` vs `90I/10F` vs `10I/90F`，累计 `13.63B` = `21.1 tok/param`），补齐 `Qwen2.5` 黑盒语料无法提供的**预训练/中训练因果溯源**。
-* **统一工业栈与三尺度外推（`~18–25 h`）**：通过 `scripts/export_whetstone_to_hf.py` 无损导出 `Whetstone-645M` 直通 `verl 0.10.0` + vLLM，并与已完成的 `Qwen2.5-1.5B` 及新增 `Qwen2.5-3B-Base` 共享同一套 `envs/pyfunc_compose.py` 评测集与方法对比（外加 `--explicit_dims --swap_labels` 去混淆表格复核）。详见 [docs/experiment-plan.md](docs/experiment-plan.md)。
+完整数据与图表见 [`records/v6_unified/REPORT.md`](records/v6_unified/REPORT.md) 与 [`records/v6_unified/unified_metrics.json`](records/v6_unified/unified_metrics.json)：
+
+* **Stage A（WSD 主干预训练 `step 2,100 → 24,000`）**：累计 **`12.583B` tokens**（7 源与全量 `31.71B` 偏差 `±0.0209 pp`），**`val_loss = 2.1402`, `val_ppl = 8.5011`**，纯步稳态 **`77.7k–80.0k tok/s`**。
+* **Stage B（`Stack V2 Edu` AST 审计 + 三分支等量受控退火）**：扫描 `384,000` 篇真实代码证实天然范式比为 **`77.88% I : 22.12% F`（文档级）/ `74.03% I : 25.98% F`（函数级）**；在 `val_ppl` 基本一致（`8.6452 / 8.6498 / 8.6746`）的三条 `157.29M`-token 分支上，经过完全相同的 10 步对称 50/50 SFT 后，纯中训练配比诱发 **`+27.46 pp` ID / `+37.23 pp` OOD `P(F)` 偏移**。
+* **Stage C & D（三尺度 `0.65B → 1.5B → 3B` + `4×L40 verl 0.10.0`）**：
+  * `Whetstone-645M` 无损导出直通 `vLLM`（提速 **`5.13×`**，`14,993.7 tok/s`）与 `verl`（`5.22–5.41 s/step`，`5.57–5.59 GB`/GPU）；`iter_biased12` 下 `strategy_split_anneal` 相对 `grpo_dapo` 保留 **`+2.31 pp` `P(F)` (`[+0.83, +3.75] pp`)**。
+  * `Qwen2.5-3B`（`vLLM` 提速 **`6.26×`**）：偏置 SFT 下 `strategy_split_anneal` 相对 `dapo` 保留 **`+1.48 pp` `P(F)` (`[+0.05, +2.96] pp`)**、相对 `joint` 提升 **`+1.48 pp` `Forced-F` (`[+0.37, +2.96] pp`)**；同时揭示高能力区下偏置 SFT 会导致 OOD `Pass@8` 由 `81.11%` 跌至 `57.04%`，平衡起点 `balanced_grpo_joint` 取得最高 OOD `Pass@1 = 37.08%`。
+* **Stage E（`Whetstone-645M` 去混淆 `2×3 → 3×2` 网格）**：`--explicit_dims` 消除 `17-token` 长度碰撞，未见 `3×2` 格式合法率从 `99.5M` 的 **`1.4%`** 跃升至 **`99.7%–99.9%`**，`A_verified` 从 `3.29%` 跃升至 **`18.1%–19.6%`**；`--swap_labels` 证实 `p_a` 在正反标签下为 `0.5142` vs `0.5195`（首 token `'A'` 先验已消除）。

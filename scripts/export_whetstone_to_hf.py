@@ -27,7 +27,7 @@ if str(ROOT) not in sys.path:
 
 from config import LLMConfig
 from model import Whetstone
-from train_utils import load_weights, resolve_model_config
+from train_utils import config_sidecar_path, load_weights, resolve_model_config, save_final_weights
 
 
 def permute_for_hf_rope(w: torch.Tensor, n_heads: int, head_dim: int) -> torch.Tensor:
@@ -115,26 +115,51 @@ def export_model(model: Whetstone, cfg: LLMConfig, tokenizer, out_dir: Path | st
     return hf_model
 
 
+def infer_max_seq_len(checkpoint_path: str, override: int | None = None) -> int:
+    if override is not None:
+        return int(override)
+    obj = torch.load(checkpoint_path, map_location="meta", weights_only=False)
+    if isinstance(obj, dict) and isinstance(obj.get("config"), dict):
+        seq = obj["config"].get("max_seq_len")
+        if isinstance(seq, int) and seq > 0:
+            return seq
+    sidecar = Path(config_sidecar_path(checkpoint_path))
+    if sidecar.is_file():
+        import json
+        saved = json.loads(sidecar.read_text("utf-8"))
+        seq = saved.get("max_seq_len")
+        if isinstance(seq, int) and seq > 0:
+            return seq
+    return 2049
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--checkpoint", required=True, type=str)
     parser.add_argument("--tokenizer", default="tokenizer/v1_32k", type=str)
     parser.add_argument("--out_dir", required=True, type=Path)
     parser.add_argument("--dtype", default="bfloat16", choices=("float32", "bfloat16", "float16"))
+    parser.add_argument("--max_seq_len", default=None, type=int)
+    parser.add_argument("--bare_weights_out", default=None, type=str,
+                        help="optional path to also dump bare Whetstone state_dict + .config.json sidecar")
     args = parser.parse_args(argv)
 
-    tokenizer = AutoTokenizer.from_pretrained(args.tokenizer)
+    tokenizer = AutoTokenizer.from_pretrained(args.tokenizer, local_files_only=True)
+    max_seq_len = infer_max_seq_len(args.checkpoint, args.max_seq_len)
     ns = argparse.Namespace(
         tokenizer_path=args.tokenizer, dim=None, n_layers=None, n_heads=None,
         n_kv_heads=None, hidden_dim=None, multiple_of=None, norm_eps=None,
-        rope_theta=None, dropout=None, max_seq_len=None,
+        rope_theta=None, dropout=None, max_seq_len=max_seq_len,
     )
-    cfg = resolve_model_config(ns, tokenizer.vocab_size, checkpoint_path=args.checkpoint)
+    cfg = resolve_model_config(ns, tokenizer.vocab_size, checkpoint_path=args.checkpoint, max_seq_len=max_seq_len)
     model = Whetstone(cfg)
     load_weights(args.checkpoint, model, device="cpu", strict=True)
     model.eval()
+    if args.bare_weights_out:
+        save_final_weights(args.bare_weights_out, model, cfg)
+        print(f"Saved bare Whetstone weights to {args.bare_weights_out}")
     export_model(model, cfg, tokenizer, args.out_dir, dtype=args.dtype)
-    print(f"Exported LlamaForCausalLM ({args.dtype}) to {args.out_dir}")
+    print(f"Exported LlamaForCausalLM ({args.dtype}, seq={cfg.max_seq_len}) to {args.out_dir}")
     return 0
 
 

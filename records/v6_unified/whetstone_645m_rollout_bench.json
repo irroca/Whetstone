@@ -1,0 +1,21 @@
+{
+  "hf_sdpa_batched": {
+    "prompts": 64,
+    "group_size": 8,
+    "completions": 512,
+    "generated_tokens": 81475,
+    "elapsed_s": 27.85,
+    "tokens_per_s": 2925.5,
+    "completions_per_s": 18.38,
+    "peak_memory_gb": 2.08
+  },
+  "vllm_paged_attention": {
+    "prompts": 64,
+    "group_size": 8,
+    "completions": 512,
+    "generated_tokens": 81476,
+    "elapsed_s": 5.434,
+    "tokens_per_s": 14993.7,
+    "completions_per_s": 94.22
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "step0": {
+    "normal": {
+      "seen_2x3": {
+        "p_a": 0.5142,
+        "free_verified": 0.2776,
+        "free_format_ok": 0.9977,
+        "A_verified": 0.208,
+        "A_format_ok": 0.9984,
+        "B_verified": 0.3444,
+        "B_format_ok": 0.9967
+      },
+      "unseen_3x2": {
+        "p_a": 0.5147,
+        "free_verified": 0.1198,
+        "free_format_ok": 0.9967,
+        "A_verified": 0.1716,
+        "A_format_ok": 0.999,
+        "B_verified": 0.0491,
+        "B_format_ok": 0.9967
+      }
+    },
+    "swapped": {
+      "seen_2x3": {
+        "p_a": 0.5195,
+        "free_verified": 0.2347,
+        "free_format_ok": 0.9971,
+        "A_verified": 0.3353,
+        "A_format_ok": 0.9964,
+        "B_verified": 0.11,
+        "B_format_ok": 0.9984
+      },
+      "unseen_3x2": {
+        "p_a": 0.5202,
+        "free_verified": 0.0671,
+        "free_format_ok": 0.9984,
+        "A_verified": 0.0391,
+        "A_format_ok": 0.9974,
+        "B_verified": 0.0999,
+        "B_format_ok": 0.9987
+      }
+    }
+  },
+  "rl_120_dev": {
+    "joint": {
+      "seen_2x3": {
+        "p_a": 0.0508,
+        "free_verified": 0.4303,
+        "free_format_ok": 0.9968,
+        "A_verified": 0.222,
+        "A_format_ok": 0.9974,
+        "B_verified": 0.4476,
+        "B_format_ok": 0.9967
+      },
+      "unseen_3x2": {
+        "p_a": 0.0552,
+        "free_verified": 0.0785,
+        "free_format_ok": 0.9971,
+        "A_verified": 0.2471,
+        "A_format_ok": 0.9984,
+        "B_verified": 0.0603,
+        "B_format_ok": 0.9977
+      }
+    },
+    "split_explore": {
+      "seen_2x3": {
+        "p_a": 0.0386,
+        "free_verified": 0.3975,
+        "free_format_ok": 0.9967,
+        "A_verified": 0.221,
+        "A_format_ok": 0.9984,
+        "B_verified": 0.4157,
+        "B_format_ok": 0.9983
+      },
+      "unseen_3x2": {
+        "p_a": 0.0421,
+        "free_verified": 0.0801,
+        "free_format_ok": 0.9984,
+        "A_verified": 0.224,
+        "A_format_ok": 0.9987,
+        "B_verified": 0.068,
+        "B_format_ok": 0.9977
+      }
+    },
+    "split_explore_anneal": {
+      "seen_2x3": {
+        "p_a": 0.034,
+        "free_verified": 0.419,
+        "free_format_ok": 0.9951,
+        "A_verified": 0.2165,
+        "A_format_ok": 0.9987,
+        "B_verified": 0.4294,
+        "B_format_ok": 0.9971
+      },
+      "unseen_3x2": {
+        "p_a": 0.0374,
+        "free_verified": 0.0774,
+        "free_format_ok": 0.9977,
+        "A_verified": 0.2301,
+        "A_format_ok": 0.9977,
+        "B_verified": 0.0693,
+        "B_format_ok": 0.9984
+      }
+    }
+  },
+  "rl_120_frozen_test": {
+    "joint": {
+      "seen_2x3": {
+        "p_a": 0.0507,
+        "free_verified": 0.3975,
+        "free_format_ok": 0.9972,
+        "A_verified": 0.2128,
+        "A_format_ok": 0.9952,
+        "B_verified": 0.401,
+        "B_format_ok": 0.9975
+      },
+      "unseen_3x2": {
+        "p_a": 0.0552,
+        "free_verified": 0.0743,
+        "free_format_ok": 0.9972,
+        "A_verified": 0.193,
+        "A_format_ok": 0.998,
+        "B_verified": 0.0662,
+        "B_format_ok": 0.9965
+      }
+    },
+    "split_explore": {
+      "seen_2x3": {
+        "p_a": 0.0386,
+        "free_verified": 0.3773,
+        "free_format_ok": 0.9983,
+        "A_verified": 0.2102,
+        "A_format_ok": 0.9968,
+        "B_verified": 0.3775,
+        "B_format_ok": 0.9985
+      },
+      "unseen_3x2": {
+        "p_a": 0.0422,
+        "free_verified": 0.0763,
+        "free_format_ok": 0.9975,
+        "A_verified": 0.1957,
+        "A_format_ok": 0.9992,
+        "B_verified": 0.075,
+        "B_format_ok": 0.997
+      }
+    },
+    "split_explore_anneal": {
+      "seen_2x3": {
+        "p_a": 0.0341,
+        "free_verified": 0.391,
+        "free_format_ok": 0.9982,
+        "A_verified": 0.23,
+        "A_format_ok": 0.9965,
+        "B_verified": 0.385,
+        "B_format_ok": 0.998
+      },
+      "unseen_3x2": {
+        "p_a": 0.0374,
+        "free_verified": 0.0818,
+        "free_format_ok": 0.9982,
+        "A_verified": 0.1813,
+        "A_format_ok": 0.9988,
+        "B_verified": 0.0685,
+        "B_format_ok": 0.997
+      }
+    }
+  }
+}

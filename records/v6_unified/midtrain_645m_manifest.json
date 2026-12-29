@@ -1,0 +1,139 @@
+{
+  "arms": {
+    "bal": {
+      "num_docs": 333084,
+      "num_tokens": 157286401,
+      "quota_f_tokens": 39321600,
+      "quota_i_tokens": 39321600,
+      "sources": {
+        "bilingual_functional": {
+          "docs": 101006,
+          "tokens": 11796480
+        },
+        "bilingual_imperative": {
+          "docs": 76135,
+          "tokens": 11796480
+        },
+        "code_functional": {
+          "docs": 52119,
+          "tokens": 27525120
+        },
+        "code_imperative": {
+          "docs": 36955,
+          "tokens": 27525120
+        },
+        "common": {
+          "docs": 66869,
+          "tokens": 78643201
+        }
+      }
+    },
+    "func_bias": {
+      "num_docs": 365085,
+      "num_tokens": 157286401,
+      "quota_f_tokens": 70778880,
+      "quota_i_tokens": 7864320,
+      "sources": {
+        "bilingual_functional": {
+          "docs": 181820,
+          "tokens": 21233664
+        },
+        "bilingual_imperative": {
+          "docs": 15244,
+          "tokens": 2359296
+        },
+        "code_functional": {
+          "docs": 93775,
+          "tokens": 49545216
+        },
+        "code_imperative": {
+          "docs": 7377,
+          "tokens": 5505024
+        },
+        "common": {
+          "docs": 66869,
+          "tokens": 78643201
+        }
+      }
+    },
+    "iter_bias": {
+      "num_docs": 301014,
+      "num_tokens": 157286401,
+      "quota_f_tokens": 7864320,
+      "quota_i_tokens": 70778880,
+      "sources": {
+        "bilingual_functional": {
+          "docs": 20185,
+          "tokens": 2359296
+        },
+        "bilingual_imperative": {
+          "docs": 137032,
+          "tokens": 21233664
+        },
+        "code_functional": {
+          "docs": 10299,
+          "tokens": 5505024
+        },
+        "code_imperative": {
+          "docs": 66629,
+          "tokens": 49545216
+        },
+        "common": {
+          "docs": 66869,
+          "tokens": 78643201
+        }
+      }
+    }
+  },
+  "bilingual_algo_treatment_tokens": 23592960,
+  "code_jsonl": "datasets/mixture_v3/sources/code.jsonl",
+  "common_replay_tokens": 78643201,
+  "effective_targets": 157286400,
+  "max_seq_len": 2049,
+  "natural_code_audit": {
+    "blocked_docs": 783,
+    "docs_scanned": 384000,
+    "mined_pool_tokens": {
+      "F": 24850820,
+      "I": 33790657
+    },
+    "mined_pool_units": {
+      "F": 47028,
+      "I": 45447
+    },
+    "natural_f_doc_share": 0.22121,
+    "natural_f_fn_share": 0.25975,
+    "natural_i_doc_share": 0.77879,
+    "natural_i_fn_share": 0.74025,
+    "parsed_python_docs": 182754,
+    "pure_f_docs": 16508,
+    "pure_f_fns": 55119,
+    "pure_i_docs": 58119,
+    "pure_i_fns": 157084
+  },
+  "natural_code_treatment_tokens": 55050240,
+  "requested_targets": 157286400,
+  "seed": 2026,
+  "sha256": {
+    "bal.bin": "2b854d3da225d6a29ac1160f7089fed6a8fb189c230a651bd4b5ce8bd64b92d3",
+    "bal.idx": "6c6973a82e29076d43adc9ddac099d33ddd7382d473fdcc686299829c1e820fc",
+    "bal.meta.json": "362c04d04f4547ba99df3a65ad8fc49cb24ef509155442300846310971c82f66",
+    "func_bias.bin": "58508d17a1d41edff36d47f86b25532deedd47a0e73588b02378f3f929464452",
+    "func_bias.idx": "c8e8bea08c090b04ce6c96236fc42ba53754413ac9c91ca2d2c7ead65ff73915",
+    "func_bias.meta.json": "0cb2719b59132db433c95cad15c31500f881687aa41476bce3019ffb0ac81b41",
+    "iter_bias.bin": "eb9d066699d691560763c78601708e9867b06f33621f54f77ba7f98545679b85",
+    "iter_bias.idx": "72994cf333e8062514ab92649bf60271c09f1a91d4346ca1fc6956e112456c76",
+    "iter_bias.meta.json": "be1ae7ec75a4e970e070359ff376ffbbd0644ac4309920185a07dcda50c0e5d2",
+    "replay_audit.jsonl": "6cf8033ba14bd2bc726876bedf0e80f0e2f06b70390fb028a5d15d635d767e85"
+  },
+  "train_bin": "datasets/mixture_v3/train.bin",
+  "train_info": {
+    "num_docs": 27134993,
+    "num_tokens": 31714817376,
+    "tokenizer_fingerprint": "00853aafd17a84f5716c704484c56273",
+    "train_bin": "datasets/mixture_v3/train.bin"
+  },
+  "treatment_total_tokens": 78643200,
+  "version": "midtrain_code_bias_v1",
+  "windows": 76800
+}

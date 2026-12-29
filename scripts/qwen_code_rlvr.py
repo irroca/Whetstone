@@ -435,7 +435,7 @@ def run_rl(args):
         ent_coef = 0.005 if args.method == "grpo_dapo" else 0.0
         grad_norm, ent_proxy = sequence_policy_step(
             model, optimizer, tok.pad_token_id, train_samples,
-            micro_batch_size=8, ent_coef=ent_coef,
+            micro_batch_size=args.micro_batch_size, ent_coef=ent_coef,
         )
 
         f_free_share = mean(g["paradigm"] == "F" for g, st in zip(grades, steered_flags) if not st) if any(not s for s in steered_flags) else 0.0
@@ -581,6 +581,7 @@ def main():
     p_rl.add_argument("--lr", type=float, default=5e-6)
     p_rl.add_argument("--rl_steps", type=int, default=75)
     p_rl.add_argument("--batch_size", type=int, default=8)
+    p_rl.add_argument("--micro_batch_size", type=int, default=8)
     p_rl.add_argument("--group_size", type=int, default=8)
     p_rl.add_argument("--floor", type=int, default=2)
     p_rl.add_argument("--shaping_weight", type=float, default=0.5)

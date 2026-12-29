@@ -4,6 +4,7 @@
 
 | 目录 | 对应阶段 | 核心内容与复算方式 |
 |---|---|---|
+| `v6_unified/` | **总览（Phase 1–4 统一闭环）** | `unified_metrics.json`、`REPORT.md`、`midtrain_645m_manifest.json`、645M/3B 采样基准与 `645M` 去混淆网格汇总。有完整 `results/` 时可用 `python scripts/summarize_unified_v6.py` 重算 |
 | `v5_summary/` | **总览（Phase 1–3）** | `all_metrics.json` 与 `REPORT.md`：汇总全部 99.5M 白盒消融、Qwen2.5-1.5B 三种子代码 RLVR + Bootstrap CI、`verl`/vLLM 系统基准与 645M L40 MFU 数据。有完整 `results/` 时可用 `python scripts/summarize_all_v5.py` 重新生成 |
 | `v5_whitebox/` | **Phase 1（99.5M 白盒）** | `phase1_summary.json`（Exp 1.1 正反标签交换、Exp 1.2 `2×3` 五方法及 `v5_rect_deconf` 长度碰撞诊断）、`bridge_factorial.json`（2×2 桥接因子对照）。有完整 `results/` 时可用 `python scripts/summarize_phase1_v5.py` 重建 |
 | `v5_qwen_code/` | **Phase 2（`Qwen2.5-1.5B` + `verl`）** | 零样本/冷启动评估（`base_zeroshot.json`, `light_*_eval.json`）、HF vs vLLM 采样基准（`bench_hf.json`, `bench_vllm.json`）以及 4 卡 `verl 0.10.0` FSDP+vLLM 训练抽取指标与脱敏运行日志（`verl_metrics_extracted.json`, `verl_run.log`） |
