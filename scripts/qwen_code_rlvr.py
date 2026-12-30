@@ -31,7 +31,17 @@ import envs.pyfunc_compose as pc
 
 DEFAULT_MODEL = Path(".hf-cache/Qwen2.5-1.5B")
 DEFAULT_DATA = Path("datasets/pyfunc_compose_v5")
-METHODS = ("grpo_joint", "grpo_dapo", "strategy_split_anneal")
+METHODS = (
+    "grpo_joint",
+    "grpo_dapo",
+    "grpo_joint_anneal",
+    "strategy_split_only",
+    "strategy_split_no_quota_anneal",
+    "strategy_split_anneal",
+)
+SPLIT_METHODS = ("strategy_split_anneal", "strategy_split_only", "strategy_split_no_quota_anneal")
+QUOTA_METHODS = ("strategy_split_anneal", "strategy_split_only")
+ANNEAL_METHODS = ("strategy_split_anneal", "grpo_joint_anneal", "strategy_split_no_quota_anneal")
 
 
 def set_all_seeds(seed: int):
@@ -329,10 +339,10 @@ def run_rl(args):
             [(batch_rows[idx // G], txt, "free") for idx, (_, _, txt) in enumerate(rollouts)]
         )
 
-        # Rare-paradigm quota replenishment for strategy_split_anneal
+        # Rare-paradigm quota replenishment for quota-enabled split methods
         quota_replacements = 0
         steered_flags = [False] * len(rollouts)
-        if args.method == "strategy_split_anneal" and args.floor > 0:
+        if args.method in QUOTA_METHODS and args.floor > 0:
             resample_jobs = []
             for b_idx, r in enumerate(batch_rows):
                 g_sub = grades[b_idx * G:(b_idx + 1) * G]
@@ -365,10 +375,10 @@ def run_rl(args):
                     grades[flat_idx] = s_g
                     steered_flags[flat_idx] = True
 
-        # Annealed partial-test shaping decay (strictly 0 in second half of RL!)
+        # Annealed partial-test shaping decay (strictly 0 after horizon!)
         horizon = args.shaping_steps if args.shaping_steps > 0 else max(1, args.rl_steps * 2 // 5)
         lam = (args.shaping_weight * (1.0 - (step - 1) / horizon)) if (
-            args.method == "strategy_split_anneal" and step <= horizon
+            args.method in ANNEAL_METHODS and step <= horizon
         ) else 0.0
 
         train_samples: list[tuple[list[int], list[int], float]] = []
@@ -398,7 +408,14 @@ def run_rl(args):
                 else:
                     advs = (term_r - float(term_r.mean())) / (std + 1e-6)
                     active_groups += 1
-            elif args.method == "strategy_split_anneal":
+            elif args.method == "grpo_joint_anneal":
+                std = float(exec_r.std())
+                if std < 1e-6:
+                    advs = np.zeros_like(exec_r)
+                else:
+                    advs = (exec_r - float(exec_r.mean())) / (std + 1e-6)
+                    active_groups += 1
+            elif args.method in SPLIT_METHODS:
                 # Between-paradigm outcome credit on unsteered samples + within-paradigm execution credit on all samples!
                 pooled_std = float(exec_r.std()) + 1e-6
                 free_mask = np.array([not flag for flag in st_sub], dtype=bool)

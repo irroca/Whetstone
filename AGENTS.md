@@ -2,17 +2,17 @@
 
 ## Start here
 
-**Read [`docs/status.md`](docs/status.md) and [`docs/experiment-plan.md`](docs/experiment-plan.md) first.** They cover the live operational state and the current 4-phase research plan (99.5M white-box ablations, `Qwen2.5-1.5B` + `verl` Python RLVR, 645M L40 MFU optimization, and the Phase 4 645M continuation plan). This file covers how the codebase behaves.
+**Read [`docs/status.md`](docs/status.md) and [`docs/experiment-plan.md`](docs/experiment-plan.md) first.** They cover the live operational state and the focused research design (AST corpus audit + `Whetstone-645M` controlled mid-training, `Qwen2.5-1.5B` dual-paradigm Python RLVR + component ablations + R1-Zero, `Qwen2.5-3B` scaling, and full-stack pretraining/RL infra). This file covers how the codebase behaves.
 
-Whetstone is a from-scratch PyTorch LLM training/inference codebase targeting bilingual zh/en **verifiable tasks** (composition arithmetic and Python synthesis), plus external validation on `Qwen2.5-1.5B` and `verl`. The core CLI scripts include:
+Whetstone is a from-scratch PyTorch LLM training/inference codebase targeting bilingual zh/en **verifiable Python synthesis tasks**, plus external validation on `Qwen2.5-1.5B / 3B` and `verl`. The core CLI scripts include:
 
 - `python3 -m datatools.fetch_evals` → `python3 -m datatools.prepare <spec>` → `train_tokenizer.py`
   — the streaming data pipeline (`datatools/build_corpus_v3.py` orchestrates `configs/mixture_v3.json` for 645M).
 - `train_tokenizer.py --data <prepared jsonl> --out <dir> --vocab_size N` — train a BPE tokenizer
   on prepared corpus files. **Digits are split one per token** (`Digits` pre-tokenizer before `ByteLevel`), kept in `tokenizer/v1_32k`.
 - `pretrain.py` → `sft.py` → `distill.py` → `dpo.py` → `grpo.py` — the core five-stage training pipeline (`pretrain.py` and `sft.py` also support single-host DDP via `distributed_train.py`, used by `launch_645m.py`).
-- `composition_tasks.py` / `composition_rl.py` / `scripts/run_phase1_v5.py` — white-box dual-plan composition tasks (`--swap_labels`, `--rl_families`) and strategy-aware RLVR (`--exec_shaping {none,subtotal_anneal,format_anneal}`).
-- `envs/pyfunc_compose.py` / `scripts/qwen_code_rlvr.py` / `scripts/verl_pyfunc_adapter.py` / `scripts/run_verl_pyfunc.sh` — AST-classified dual-paradigm Python RLVR (`Iterative` vs `Functional`) on `Qwen2.5-1.5B` and `verl`.
+- `datatools/midtrain_code_bias.py` / `scripts/run_stage_b_645m.sh` — `Stack V2 Edu` AST paradigm audit and equal-token controlled WSD cooldown mid-training for `Whetstone-645M`.
+- `envs/pyfunc_compose.py` / `scripts/qwen_code_rlvr.py` / `scripts/run_qwen15b_ablation_and_r1zero.py` / `scripts/verl_pyfunc_adapter.py` / `scripts/run_verl_pyfunc.sh` — AST-classified dual-paradigm Python RLVR (`Iterative` vs `Functional`) on `Whetstone-645M`, `Qwen2.5-1.5B / 3B`, and `verl`.
 - `eval_ppl.py` / `eval_env.py` / `bench_train.py` / `chat.py` — perplexity, greedy task eval, throughput/MFU benchmarking, and interactive REPL.
 
 **README.md** and each script's `argparse` block are the source of truth for CLI commands/flags.
@@ -89,7 +89,7 @@ Whetstone is a from-scratch PyTorch LLM training/inference codebase targeting bi
   which is git-ignored along with `results*/` and `*.pth`. Build real data with
   `datatools.prepare`, or generate synthetic task data with `envs.generate_data`; the committed
   `tests/fixtures/*.jsonl` are enough for a CPU smoke of every stage.
-  - **Lightweight reproducible run records are committed under `records/`** (`v5_summary/`, `v5_whitebox/`, `v5_qwen_code/`, `composition_pilot/`, `v4_transfer/`, `v3_pilot/`); `records/README.md` indexes each folder, `records/composition_pilot/summarize.py` & `records/v3_pilot/rl/summarize.py` recompute pilot tables offline, and `scripts/summarize_all_v5.py` / `scripts/summarize_phase1_v5.py` rebuild the v5 summaries from `results/`. Records from private hosts should be sanitized via `python3 scripts/redact_records.py <dir>`.
+  - **Lightweight reproducible run records are committed under `records/`** (`v6_unified/`, `v5_summary/`, `v5_qwen_code/`, `v3_pilot/`); `records/README.md` indexes each folder, and `scripts/summarize_qwen15b_extended.py` / `scripts/summarize_unified_v6.py` / `scripts/summarize_all_v5.py` rebuild summaries from `results/`. Records from private hosts should be sanitized via `python3 scripts/redact_records.py <dir>`.
 - **`tokenizer/zh_6400/` is kept for CPU tests and fixtures**, while formal 99.5M (`mixture_v2`) and 645M (`configs/mixture_v3.json` / `configs/whetstone_645m.json`) training runs use `tokenizer/v1_32k/` (vocab 32768, single-digit split). **Checkpoints do not survive a tokenizer change** — `resolve_model_config` raises on a `vocab_size` mismatch, which is intended.
 - **`chat.py` is an interactive REPL** (`input()`), so pipe input for non-interactive runs, e.g.
  `printf 'question\nquit\n' | python3 chat.py --save_dir results --model_mode 1 --device cpu`.

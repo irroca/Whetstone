@@ -1,4 +1,4 @@
-"""Compile all verified v5 metrics across Phase 1 (99.5M white-box), Phase 2 (Qwen2.5-1.5B + verl), and Phase 3 (645M MFU)."""
+"""Compile verified code RLVR (Qwen2.5-1.5B + verl) and 645M L40 MFU metrics."""
 from __future__ import annotations
 
 import json
@@ -21,28 +21,6 @@ def paired_bootstrap_ci(vals_a: list[float], vals_b: list[float], n_boot: int = 
     means = arr[idx].mean(axis=1)
     lo, hi = np.percentile(means, [2.5, 97.5])
     return [round(float(lo), 4), round(float(hi), 4)]
-
-
-def compile_phase1():
-    p1 = json.loads(Path("records/v5_whitebox/phase1_summary.json").read_text("utf-8"))
-    bridge = json.loads(Path("records/v5_whitebox/bridge_factorial.json").read_text("utf-8"))
-
-    # Add frozen_test summaries for v5_sq & v5_sq_swapped
-    frozen_sq = {}
-    for arm in ("R", "B", "C"):
-        frozen_sq[arm] = {}
-        for v in ("joint", "split_explore", "split_explore_anneal"):
-            ms = [json.loads(Path(f"results/v5_sq/seed{s}/{arm}/{v}/frozen_test/dev_0.jsonl.summary.json").read_text())["metrics"] for s in SEEDS]
-            frozen_sq[arm][v] = {k: round(mean(m[k] for m in ms), 4) for k in ("p_a", "free_verified", "A_verified", "B_verified")}
-        ms_sw = [json.loads(Path(f"results/v5_sq_swapped/seed{s}/{arm}/joint/frozen_test/dev_0.jsonl.summary.json").read_text())["metrics"] for s in SEEDS]
-        frozen_sq[arm]["swapped_joint"] = {
-            "p_token_a": round(mean(m["p_a"] for m in ms_sw), 4),
-            "p_row": round(1.0 - mean(m["p_a"] for m in ms_sw), 4),
-            "free_verified": round(mean(m["free_verified"] for m in ms_sw), 4),
-            "row_verified": round(mean(m["B_verified"] for m in ms_sw), 4),
-            "col_verified": round(mean(m["A_verified"] for m in ms_sw), 4),
-        }
-    return dict(dev_and_rect=p1, frozen_sq_test=frozen_sq, bridge_factorial=bridge)
 
 
 def compile_phase2():
@@ -200,7 +178,6 @@ def main():
     out = Path("records/v5_summary")
     out.mkdir(parents=True, exist_ok=True)
     all_metrics = dict(
-        phase1_whitebox_99m=compile_phase1(),
         phase2_qwen25_15b_code=compile_phase2(),
         phase3_645m_l40_mfu=compile_phase3(),
     )

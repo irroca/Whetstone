@@ -1,4 +1,4 @@
-"""Compile unified Phase 1–4 metrics & paired bootstrap 95% CIs into records/v6_unified/unified_metrics.json."""
+"""Compile unified Whetstone metrics & paired bootstrap 95% CIs into records/v6_unified/unified_metrics.json."""
 from __future__ import annotations
 
 import json
@@ -235,8 +235,8 @@ def main() -> int:
 
     trunk_state_p = ROOT / "results/pretrain_v3/state.json"
     trunk_state = json.loads(trunk_state_p.read_text("utf-8")) if trunk_state_p.is_file() else {}
-    grid_p = rec / "whetstone_645m_deconf_grid_summary.json"
-    grid_res = json.loads(grid_p.read_text("utf-8")) if grid_p.is_file() else {}
+    q15_ext_p = rec / "qwen15b_extended.json"
+    q15_ext = json.loads(q15_ext_p.read_text("utf-8")) if q15_ext_p.is_file() else {}
     v5_p = ROOT / "records/v5_summary/all_metrics.json"
     v5_res = json.loads(v5_p.read_text("utf-8")) if v5_p.is_file() else {}
 
@@ -245,7 +245,7 @@ def main() -> int:
         "stage_b_midtrain_645m_branches": compile_stage_b(),
         "stage_c_whetstone_645m_rlvr_and_verl": compile_stage_c(),
         "stage_d_qwen25_3b_scaling": compile_stage_d(),
-        "stage_e_whetstone_645m_deconf_grid": grid_res,
+        "qwen15b_extended": q15_ext,
         "v5_reference_phases_1_to_3": {
             "qwen25_15b_rl_3seed": v5_res.get("phase2_qwen25_15b_code", {}).get("rl_3seed", {}),
             "qwen25_15b_rollout_bench": v5_res.get("phase2_qwen25_15b_code", {}).get("rollout_benchmark", {}),
@@ -254,7 +254,7 @@ def main() -> int:
     }
     out_p = rec / "unified_metrics.json"
     out_p.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", "utf-8")
-    print(f"Wrote unified Phase 1-4 summary -> {out_p}")
+    print(f"Wrote unified metrics summary -> {out_p}")
     return 0
 
 

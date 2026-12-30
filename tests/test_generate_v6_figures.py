@@ -1,4 +1,4 @@
-"""Pure-Python unit tests verifying figure data loading against committed v5/v6 records."""
+"""Pure-Python unit tests verifying figure data loading against committed records."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -10,9 +10,10 @@ def test_load_figure_data_matches_verified_metrics():
     root = Path(__file__).resolve().parents[1]
     data = load_figure_data(root)
 
-    assert len(FIGURE_NAMES) == 6
-    assert "fig1_strategy_split_anneal_mechanism.png" in FIGURE_NAMES
-    assert "fig_app1_system_data_structures.png" in FIGURE_NAMES
+    assert len(FIGURE_NAMES) == 7
+    assert "fig3_qwen15b_main_and_ood_families.png" in FIGURE_NAMES
+    assert "fig4_qwen15b_ablation_and_r1zero.png" in FIGURE_NAMES
+    assert "fig5_scaling_3b_and_regime_map.png" in FIGURE_NAMES
 
     audit = data["v6"]["stage_b_midtrain_645m_branches"]["natural_code_audit"]
     assert audit["docs_scanned"] == 384000
@@ -29,7 +30,8 @@ def test_load_figure_data_matches_verified_metrics():
     assert q15_cmp["strategy_split_anneal_minus_biased_grpo_dapo"]["ood_pass1_delta"] == 0.0477
     assert q15_cmp["strategy_split_anneal_minus_balanced_grpo_joint"]["ood_pass1_delta"] == 0.0403
 
-    grid_ft = data["grid"]["rl_120_frozen_test"]["split_explore_anneal"]
-    assert grid_ft["unseen_3x2"]["free_format_ok"] == 0.9982
-    assert grid_ft["seen_2x3"]["A_verified"] == 0.23
+    ext_cmp = data["ext"]["component_ablation_biased_sft"]["paired_bootstrap_comparisons"]
+    assert ext_cmp["strategy_split_anneal_minus_strategy_split_no_quota_anneal"]["ood_pass1_delta"] == 0.0241
+    assert ext_cmp["grpo_joint_anneal_minus_grpo_joint"]["ood_pass1_delta"] == 0.0028
+    assert data["ext"]["r1zero_raw_base"]["rl_3seed"]["strategy_split_anneal"]["dev_mean"]["f_share_all"] == 0.4236
     assert data["ddp_opt_v2"]["steady_tokens_per_s"] == 77670.2
