@@ -10,7 +10,9 @@ Whetstone 是一个**从零实现的中英双语 Transformer 训练、白盒机�
 
 ## 核心研究结论（Phase 1 – Phase 3 已验证）
 
-> 完整实验计划与后续 645M 闭环路线见 [docs/experiment-plan.md](docs/experiment-plan.md)，实时状态见 [docs/status.md](docs/status.md)，全部指标可通过 `records/v5_summary/all_metrics.json` 与 [records/v5_summary/REPORT.md](records/v5_summary/REPORT.md) 溯源。
+> 完整研究报告（含数学推导、核心数据结构蓝图与 5 张高清实证图表）见 **[records/v6_unified/REPORT.md](records/v6_unified/REPORT.md)**，实验路线见 [docs/experiment-plan.md](docs/experiment-plan.md)，实时状态见 [docs/status.md](docs/status.md)；全量指标分别归档于 `records/v6_unified/unified_metrics.json`（Phase 1–4 统一闭环）与 `records/v5_summary/all_metrics.json`（Phase 1–3 基线）。
+
+![Whetstone 四大核心数据结构与内存布局蓝图](records/v6_unified/figures/fig1_core_data_structures.png)
 
 ### 1. Phase 1：99.5M 自研白盒基座受控干预与反例机制
 * **双向受控技能干预与标签解耦（`v5_sq` / `v5_sq_swapped`）**：在同一 `99.5M` 基座上通过等 token 持续预训练注入行/列计算能力偏差，并用 `--swap_labels`（`A=列, B=行` 对默认 `A=行, B=列`）在 3 个种子上剥离出约 **`+16 pp`** 的首 token `'A'` 词表先验偏置（平衡组 B 在正反标签下选择 `'A'` 的比例分别为 `66.33%` 与 `66.06%`）。扣除词表偏置后，CPT 注入造成双向对称的 `±16~18 pp` 策略偏移。
@@ -117,6 +119,8 @@ python scripts/export_whetstone_to_hf.py \
 ## Phase 4 已验证成果（645M × `Qwen2.5-1.5B / 3B` × `verl` 统一闭环）
 
 完整数据与图表见 [`records/v6_unified/REPORT.md`](records/v6_unified/REPORT.md) 与 [`records/v6_unified/unified_metrics.json`](records/v6_unified/unified_metrics.json)：
+
+![Qwen2.5-1.5B 双范式代码 RLVR 主结果、Bootstrap 95% 置信区间与 OOD 函数族互补机理](records/v6_unified/figures/fig3_qwen15b_rlvr_and_ood_families.png)
 
 * **Stage A（WSD 主干预训练 `step 2,100 → 24,000`）**：累计 **`12.583B` tokens**（7 源与全量 `31.71B` 偏差 `±0.0209 pp`），**`val_loss = 2.1402`, `val_ppl = 8.5011`**，纯步稳态 **`77.7k–80.0k tok/s`**。
 * **Stage B（`Stack V2 Edu` AST 审计 + 三分支等量受控退火）**：扫描 `384,000` 篇真实代码证实天然范式比为 **`77.88% I : 22.12% F`（文档级）/ `74.03% I : 25.98% F`（函数级）**；在 `val_ppl` 基本一致（`8.6452 / 8.6498 / 8.6746`）的三条 `157.29M`-token 分支上，经过完全相同的 10 步对称 50/50 SFT 后，纯中训练配比诱发 **`+27.46 pp` ID / `+37.23 pp` OOD `P(F)` 偏移**。
