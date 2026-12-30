@@ -3,12 +3,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.generate_v6_figures import load_figure_data
+from scripts.generate_v6_figures import FIGURE_NAMES, load_figure_data
 
 
 def test_load_figure_data_matches_verified_metrics():
     root = Path(__file__).resolve().parents[1]
     data = load_figure_data(root)
+
+    assert len(FIGURE_NAMES) == 6
+    assert "fig1_strategy_split_anneal_mechanism.png" in FIGURE_NAMES
+    assert "fig_app1_system_data_structures.png" in FIGURE_NAMES
 
     audit = data["v6"]["stage_b_midtrain_645m_branches"]["natural_code_audit"]
     assert audit["docs_scanned"] == 384000
