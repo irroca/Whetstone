@@ -470,6 +470,23 @@ def run_rl(args):
                   f"P_free(F)={f_free_share:.3f} active={active_groups}/{args.batch_size} "
                   f"lam={lam:.2f} grad={grad_norm:.3f} ({time.time()-t0:.1f}s)", flush=True)
 
+        if args.eval_every > 0 and step % args.eval_every == 0 and step < args.rl_steps:
+            py_rng, np_rng, th_rng = random.getstate(), np.random.get_state(), torch.get_rng_state()
+            cu_rng = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+            d_mid = evaluate_code_model(model, tok, dev_rows, draws=args.mid_eval_draws, max_new_tokens=args.max_new_tokens)
+            o_mid = evaluate_code_model(model, tok, ood_rows, draws=args.mid_eval_draws, max_new_tokens=args.max_new_tokens)
+            (out / f"eval_step{step}.json").write_text(
+                json.dumps(dict(step=step, dev_summary=d_mid["summary"], ood_summary=o_mid["summary"]), indent=2) + "\n",
+                "utf-8",
+            )
+            print(f"  [MID-EVAL step {step}] ID p1={d_mid['summary']['pass_at_1']:.3f} P(F)={d_mid['summary']['f_share_all']:.3f} FF={d_mid['summary']['forced_F_success']:.3f} | "
+                  f"OOD p1={o_mid['summary']['pass_at_1']:.3f} p8={o_mid['summary']['pass_at_8']:.3f} P(F)={o_mid['summary']['f_share_all']:.3f}", flush=True)
+            random.setstate(py_rng)
+            np.random.set_state(np_rng)
+            torch.set_rng_state(th_rng)
+            if cu_rng is not None:
+                torch.cuda.set_rng_state_all(cu_rng)
+
     (out / "train_history.jsonl").write_text("\n".join(json.dumps(x) for x in history) + "\n", "utf-8")
     print(f"[RL {args.method} s={args.seed}] Running final ID dev & Held-out OOD evaluation...", flush=True)
     dev_res = evaluate_code_model(model, tok, dev_rows, draws=args.eval_draws, max_new_tokens=args.max_new_tokens)
@@ -606,6 +623,8 @@ def main():
     p_rl.add_argument("--max_new_tokens", type=int, default=160)
     p_rl.add_argument("--eval_items", type=int, default=90)
     p_rl.add_argument("--eval_draws", type=int, default=8)
+    p_rl.add_argument("--eval_every", type=int, default=0)
+    p_rl.add_argument("--mid_eval_draws", type=int, default=4)
     p_rl.add_argument("--save_weights", action="store_true")
 
     p_ev = sub.add_parser("eval")

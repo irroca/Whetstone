@@ -2,7 +2,7 @@
 
 Pure-Python data loading (``load_figure_data``) is kept separate from ``matplotlib``,
 ``Pillow``, and headless Chrome so unit tests run cleanly in minimal offline environments.
-Render all 7 figures via::
+Render all 8 figures via::
 
     uv run --with matplotlib,pillow python3 scripts/generate_v6_figures.py
 """
@@ -28,6 +28,7 @@ FIGURE_NAMES = (
     "fig3_qwen15b_main_and_ood_families.png",
     "fig4_qwen15b_ablation_and_r1zero.png",
     "fig5_scaling_3b_and_regime_map.png",
+    "fig6_truth_tests_inst_and_mbpp.png",
     "fig_app1_system_data_structures.png",
     "fig_app2_pretrain_roofline_and_verl_infra.png",
 )
@@ -52,15 +53,17 @@ BORDER = "#CBD5E1"
 
 
 def load_figure_data(root: Path = ROOT) -> dict:
-    """Load all verified JSON records required by the 7 Whetstone figures."""
+    """Load all verified JSON records required by the 8 Whetstone figures."""
     v6 = json.loads((root / "records/v6_unified/unified_metrics.json").read_text("utf-8"))
     ext = json.loads((root / "records/v6_unified/qwen15b_extended.json").read_text("utf-8"))
+    tt = json.loads((root / "records/v6_unified/truth_tests_summary.json").read_text("utf-8"))
     v5 = json.loads((root / "records/v5_summary/all_metrics.json").read_text("utf-8"))
     s_opt = json.loads((root / "records/v3_pilot/l40_mfu_bench/single_gpu_opt_v2.json").read_text("utf-8"))
     d_opt = json.loads((root / "records/v3_pilot/l40_mfu_bench/ddp_4gpu_opt_v2.json").read_text("utf-8"))
     return {
         "v6": v6,
         "ext": ext,
+        "tt": tt,
         "v5": v5,
         "single_opt_v2": s_opt,
         "ddp_opt_v2": d_opt,
@@ -576,7 +579,7 @@ def plot_fig3_qwen15b_main_and_ood_families(data: dict, out_dirs: Sequence[Path]
     fig, axes = plt.subplots(1, 3, figsize=(15.8, 5.05))
     fig.patch.set_facecolor("white")
     fig.suptitle(
-        "图 3　Qwen2.5-1.5B 偏置起点 RLVR 主结果、Bootstrap 95% 置信区间与 OOD 互补拆解（实验 2a，3 seeds）",
+        "图 4　Qwen2.5-1.5B 受控偏置起点主对比与 OOD 互补机理（含 balanced_sft 倒挂说明，3 seeds）",
         fontsize=13.5, fontweight="bold", color=DARK_TEXT, y=1.02,
     )
 
@@ -598,7 +601,7 @@ def plot_fig3_qwen15b_main_and_ood_families(data: dict, out_dirs: Sequence[Path]
     ax.set_xticklabels(m_lbls, fontsize=7.6)
     ax.set_ylim(0, 74)
     ax.set_ylabel("百分比 (%)", fontsize=9.5)
-    ax.set_title("A. 五组对比：域内 P(F) 与 OOD Pass@1", fontsize=10.5, fontweight="bold", color=DARK_TEXT, pad=10)
+    ax.set_title("A. 五组对比（balanced_sft 实为 FI=18.9% vs FF=94.1%）", fontsize=9.8, fontweight="bold", color=DARK_TEXT, pad=10)
     ax.legend(loc="upper left", frameon=False, fontsize=7.9)
     ax.spines[["top", "right"]].set_visible(False)
     ax.grid(axis="y", alpha=0.25, linestyle="--")
@@ -673,7 +676,7 @@ def plot_fig4_qwen15b_ablation_and_r1zero(data: dict, out_dirs: Sequence[Path]) 
     fig, axes = plt.subplots(1, 3, figsize=(16.0, 5.2))
     fig.patch.set_facecolor("white")
     fig.suptitle(
-        "图 4　Qwen2.5-1.5B 三组件正交消融与 R1-Zero 原始基座直跑对照（实验 2b & 2c，3 seeds）",
+        "图 5　Qwen2.5-1.5B 三组件正交消融与 R1-Zero 60 步原始基座对照（3 seeds）",
         fontsize=13.5, fontweight="bold", color=DARK_TEXT, y=1.02,
     )
 
@@ -799,7 +802,7 @@ def plot_fig5_scaling_3b_and_regime_map(data: dict, out_dirs: Sequence[Path]) ->
     fig, axes = plt.subplots(1, 2, figsize=(13.8, 5.15))
     fig.patch.set_facecolor("white")
     fig.suptitle(
-        "图 5　跨尺度能力相图（0.65B → 1.5B → 3.0B）与强模型偏置 SFT 多样性锁死（实验三，3 seeds）",
+        "图 6　跨尺度能力相图（0.65B → 1.5B → 3.0B）与强模型偏置 SFT 多样性锁死（3 seeds）",
         fontsize=13.5, fontweight="bold", color=DARK_TEXT, y=1.02,
     )
 
@@ -807,7 +810,7 @@ def plot_fig5_scaling_3b_and_regime_map(data: dict, out_dirs: Sequence[Path]) ->
     ax = axes[0]
     scales = [
         "0.65B Whetstone-645M\n能力地板区 (Forced-F = 0%)",
-        "1.5B Qwen2.5-1.5B\n坍缩敏感甜蜜区 (Forced-F = 42.2%)",
+        "1.5B Qwen2.5-1.5B\n坍缩敏感甜蜜区 (Forced-F = 55.2%)",
         "3.0B Qwen2.5-3B\n高能力内化区 (Forced-F = 94.4%)",
     ]
     xs = np.arange(len(scales))
@@ -884,6 +887,163 @@ def plot_fig5_scaling_3b_and_regime_map(data: dict, out_dirs: Sequence[Path]) ->
 
     plt.tight_layout(w_pad=2.4)
     _save_fig(fig, "fig5_scaling_3b_and_regime_map.png", out_dirs)
+    plt.close(fig)
+
+
+def plot_fig6_truth_tests_inst_and_mbpp(data: dict, out_dirs: Sequence[Path]) -> None:
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    tt = data["tt"]
+    q3 = tt["qwen3b_inst"]
+    q3s = q3["qwen3b_inst_summary"]
+    q3z = q3["zeroshot_probe"]
+    q3b = q3["paired_bootstrap"]
+    r180 = q3["r1zero_long180_s1"]
+    mb = tt["mbpp_3b_inst"]
+    mb_zs = mb["zeroshot"]
+    mb_b = mb["paired_bootstrap"]
+
+    fig, axes = plt.subplots(2, 2, figsize=(15.2, 9.6))
+    fig.patch.set_facecolor("white")
+    fig.suptitle(
+        "图 3　零人工 SFT 三大真值检验：官方 Qwen2.5-3B-Instruct、真实 MBPP/HumanEval 与长程 R1-Zero",
+        fontsize=14.0, fontweight="bold", color=DARK_TEXT, y=0.995,
+    )
+
+    # Panel A: Official Qwen2.5-3B-Instruct (pyfunc_compose_v5, 0 synthetic SFT)
+    ax = axes[0, 0]
+    methods = ["grpo_joint", "grpo_dapo", "grpo_joint_anneal", "strategy_split_only", "strategy_split_anneal"]
+    lbls = ["grpo_\njoint", "grpo_\ndapo", "joint+\nanneal", "split_\nonly", "strategy_\nsplit_anneal"]
+    x = np.arange(len(methods))
+    w = 0.27
+    pf = [q3s[m]["dev_mean"]["f_share_all"] * 100 for m in methods]
+    pf_sd = [q3s[m]["dev_sd"]["f_share_all"] * 100 for m in methods]
+    ff = [q3s[m]["dev_mean"]["forced_F_success"] * 100 for m in methods]
+    fi = [q3s[m]["dev_mean"]["forced_I_success"] * 100 for m in methods]
+    ax.axhline(q3z["dev"]["f_share_all"] * 100, color=CRIMSON, ls=":", lw=1.3, zorder=1)
+    ax.text(-0.56, q3z["dev"]["f_share_all"] * 100 + 2.2, "零样本 P(F)=24.7%", ha="left", va="bottom",
+            fontsize=6.5, color=CRIMSON, fontweight="bold", zorder=6,
+            bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=CRIMSON, lw=0.6, alpha=0.94))
+    ax.bar(x - w, pf, width=w, yerr=pf_sd, capsize=3.5, color=NAVY, label="ID P(F) ± SD (3 seeds)", edgecolor="white", ecolor="#334155", zorder=3)
+    ax.bar(x, ff, width=w, color=TEAL, label="ID Forced-F 能力 (%)", edgecolor="white", zorder=3)
+    ax.bar(x + w, fi, width=w, color=LIGHT_SLATE, edgecolor=SLATE, lw=0.7, label="ID Forced-I 能力 (%)", zorder=3)
+    ax.patches[4].set_facecolor(AMBER)
+    for i in range(len(methods)):
+        ax.text(x[i] - w, pf[i] + pf_sd[i] + 1.8, f"{pf[i]:.1f}\n±{pf_sd[i]:.1f}", ha="center", va="bottom", fontsize=6.4, fontweight="bold", color=AMBER if i == 4 else NAVY)
+        ax.text(x[i], ff[i] + 1.5, f"{ff[i]:.1f}", ha="center", va="bottom", fontsize=6.6, fontweight="bold", color=TEAL)
+        ax.text(x[i] + w, fi[i] + 1.5, f"{fi[i]:.1f}", ha="center", va="bottom", fontsize=6.4, color=MUTED_TEXT)
+    ax.set_xticks(x)
+    ax.set_xticklabels(lbls, fontsize=8.0, fontweight="bold")
+    ax.set_ylim(0, 108)
+    ax.set_ylabel("百分比 (%)", fontsize=9.5)
+    ax.set_title("A. 官方 3B-Instruct（pyfunc，无 SFT）：策略恢复与方差骤降", fontsize=10.5, fontweight="bold", color=DARK_TEXT, pad=10)
+    ax.legend(loc="upper left", frameon=False, fontsize=7.5, ncol=2)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="y", alpha=0.25, linestyle="--")
+
+    # Panel B: Paired Bootstrap 95% CIs on Official Qwen2.5-3B-Instruct (N=270)
+    ax = axes[0, 1]
+    ci_rows = [
+        ("vs joint · ID P(F)", q3b["strategy_split_anneal - grpo_joint"]["dev_f_share_all"], NAVY),
+        ("vs dapo · ID P(F)", q3b["strategy_split_anneal - grpo_dapo"]["dev_f_share_all"], NAVY),
+        ("vs joint · ID Forced-F", q3b["strategy_split_anneal - grpo_joint"]["dev_forced_F_success"], TEAL),
+        ("vs dapo · ID Forced-F", q3b["strategy_split_anneal - grpo_dapo"]["dev_forced_F_success"], TEAL),
+        ("vs split_only · OOD Pass@8", q3b["strategy_split_anneal - strategy_split_only"]["ood_pass_at_8"], INDIGO),
+        ("vs dapo · OOD P(F)", q3b["strategy_split_anneal - grpo_dapo"]["ood_f_share_all"], TEAL),
+        ("vs dapo · OOD Pass@1", q3b["strategy_split_anneal - grpo_dapo"]["ood_pass_at_1"], AMBER),
+        ("vs joint · ID Pass@1 (代价)", q3b["strategy_split_anneal - grpo_joint"]["dev_pass_at_1"], CRIMSON),
+    ]
+    yp = np.arange(len(ci_rows))
+    ax.axvline(0.0, color=SLATE, ls="--", lw=1.2, zorder=1)
+    for idx, (lbl, cd, col) in enumerate(ci_rows):
+        mu = cd["mean"] * 100
+        lo, hi = cd["ci95"][0] * 100, cd["ci95"][1] * 100
+        ax.errorbar(mu, idx, xerr=[[mu - lo], [hi - mu]], fmt="o", color=col,
+                    ecolor=col, elinewidth=2.2, capsize=4.5, markersize=6.8, zorder=4)
+        xpos = max(hi, mu) + 0.45 if mu >= 0 else hi + 0.55
+        ax.text(xpos, idx, f"{mu:+.2f} [{lo:+.2f}, {hi:+.2f}]", va="center", ha="left",
+                fontsize=6.9, fontweight="bold", color=col)
+    ax.set_yticks(yp)
+    ax.set_yticklabels([r[0] for r in ci_rows], fontsize=7.8, fontweight="bold")
+    ax.invert_yaxis()
+    ax.set_xlim(-4.2, 30.5)
+    ax.set_xlabel("strategy_split_anneal 差值 (pp, N=270, 5,000 次 Bootstrap 95% CI)", fontsize=8.6)
+    ax.set_title("B. 官方 3B-Instruct 配对 CI：机制增益显著、OOD p1 边缘", fontsize=10.5, fontweight="bold", color=DARK_TEXT, pad=10)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="x", alpha=0.25, linestyle="--")
+
+    # Panel C: Real MBPP (500) & HumanEval (164) — honest null/tie with grpo_dapo
+    ax = axes[1, 0]
+    m_keys = ["zeroshot", "grpo_joint", "grpo_dapo", "strategy_split_anneal"]
+    m_lbls = ["zeroshot\n(3B-Inst)", "grpo_joint\n(3 seeds)", "grpo_dapo\n(3 seeds)", "strategy_split_\nanneal (3 seeds)"]
+    xm = np.arange(len(m_keys))
+    wm = 0.20
+    mb_p1 = [mb_zs["mbpp_test"]["pass_at_1"] * 100] + [mb[k]["mbpp_test"]["pass_at_1"] * 100 for k in m_keys[1:]]
+    mb_both = [mb_zs["mbpp_test"]["both_if_pass_rate"] * 100] + [mb[k]["mbpp_test"]["both_if_pass_rate"] * 100 for k in m_keys[1:]]
+    he_p1 = [mb_zs["humaneval"]["pass_at_1"] * 100] + [mb[k]["humaneval"]["pass_at_1"] * 100 for k in m_keys[1:]]
+    he_fi = [mb_zs["humaneval"]["forced_I_success"] * 100] + [mb[k]["humaneval"]["forced_I_success"] * 100 for k in m_keys[1:]]
+    ax.bar(xm - 1.5 * wm, mb_p1, width=wm, color=NAVY, label="MBPP Pass@1 (%)", edgecolor="white")
+    ax.bar(xm - 0.5 * wm, he_p1, width=wm, color=TEAL, label="HumanEval Pass@1 (%)", edgecolor="white")
+    ax.bar(xm + 0.5 * wm, he_fi, width=wm, color=INDIGO, label="HE Forced-I (%)", edgecolor="white")
+    ax.bar(xm + 1.5 * wm, mb_both, width=wm, color=AMBER, label="MBPP both_IF (%)", edgecolor="white")
+    for i in range(len(m_keys)):
+        ax.text(xm[i] - 1.5 * wm, mb_p1[i] + 1.1, f"{mb_p1[i]:.1f}", ha="center", fontsize=6.4, fontweight="bold", color=NAVY)
+        ax.text(xm[i] - 0.5 * wm, he_p1[i] + 1.1, f"{he_p1[i]:.1f}", ha="center", fontsize=6.4, fontweight="bold", color=TEAL)
+        ax.text(xm[i] + 0.5 * wm, he_fi[i] + 1.1, f"{he_fi[i]:.1f}", ha="center", fontsize=6.4, fontweight="bold", color=INDIGO)
+        ax.text(xm[i] + 1.5 * wm, mb_both[i] + 1.1, f"{mb_both[i]:.1f}", ha="center", fontsize=6.4, fontweight="bold", color=AMBER)
+    d_mb = mb_b["strategy_split_anneal - grpo_dapo"]["mbpp_test_pass_at_1"]
+    d_he = mb_b["strategy_split_anneal - grpo_dapo"]["humaneval_pass_at_1"]
+    d_both = mb_b["strategy_split_anneal - grpo_dapo"]["mbpp_test_both_if_pass"]
+    ax.text(
+        1.5, 81.5,
+        f"诚实负结果 · ssa − dapo (3s, N=1500/492):\n"
+        f"MBPP p1 {d_mb['mean']*100:+.2f} pp [{d_mb['ci95'][0]*100:+.2f}, {d_mb['ci95'][1]*100:+.2f}] (NS)  |  "
+        f"HE p1 {d_he['mean']*100:+.2f} pp [{d_he['ci95'][0]*100:+.2f}, {d_he['ci95'][1]*100:+.2f}] (NS)\n"
+        f"MBPP both_IF {d_both['mean']*100:+.2f} pp * · 温和偏斜 (29:63) 下 DAPO 已足够",
+        ha="center", va="center", fontsize=6.8, fontweight="bold", color=CRIMSON,
+        bbox=dict(boxstyle="round,pad=0.32", fc=LIGHT_RED, ec=CRIMSON, lw=0.85),
+    )
+    ax.set_xticks(xm)
+    ax.set_xticklabels(m_lbls, fontsize=7.9, fontweight="bold")
+    ax.set_ylim(0, 96)
+    ax.set_ylabel("百分比 (%)", fontsize=9.5)
+    ax.set_title("C. 真实基准 MBPP(500) + HumanEval(164)：未胜过 grpo_dapo", fontsize=10.3, fontweight="bold", color=DARK_TEXT, pad=10)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 0.72), frameon=False, fontsize=6.9, ncol=4)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="y", alpha=0.25, linestyle="--")
+
+    # Panel D: Long-horizon R1-Zero 180-step trajectory (raw Qwen2.5-1.5B Base, no SFT)
+    ax = axes[1, 1]
+    base_zs = data["v5"]["phase2_qwen25_15b_code"]["base_zeroshot"]
+    steps = [0, 60, 120, 180]
+    id_p1 = [base_zs["dev"]["pass_at_1"] * 100] + [r180[k]["dev_summary"]["pass_at_1"] * 100 for k in ("eval_step60.json", "eval_step120.json", "final_eval.json")]
+    id_pf = [base_zs["dev"]["f_share_all"] * 100] + [r180[k]["dev_summary"]["f_share_all"] * 100 for k in ("eval_step60.json", "eval_step120.json", "final_eval.json")]
+    od_pf = [base_zs["ood"]["f_share_all"] * 100] + [r180[k]["ood_summary"]["f_share_all"] * 100 for k in ("eval_step60.json", "eval_step120.json", "final_eval.json")]
+    od_p8 = [base_zs["ood"]["pass_at_8"] * 100] + [r180[k]["ood_summary"]["pass_at_8"] * 100 for k in ("eval_step60.json", "eval_step120.json", "final_eval.json")]
+    ax.plot(steps, id_p1, "-o", color=NAVY, lw=2.3, ms=6.5, label="ID Pass@1 (%)")
+    ax.plot(steps, od_p8, "-s", color=TEAL, lw=2.1, ms=6.0, label="OOD Pass@8 (%)")
+    ax.plot(steps, od_pf, "--^", color=INDIGO, lw=2.0, ms=6.2, label="OOD P(F) (%)")
+    ax.plot(steps, id_pf, "-D", color=AMBER, lw=2.4, ms=6.5, label="ID P(F) (%)")
+    ax.axhline(6.99, color=CRIMSON, ls=":", lw=1.3)
+    ax.text(177, 9.6, "人工偏置 SFT→GRPO 坍缩线 (6.99%)", ha="right", fontsize=7.0, fontweight="bold", color=CRIMSON)
+    for st, v1, vf in zip(steps, id_p1, id_pf):
+        ax.text(st, v1 + 2.8, f"{v1:.1f}", ha="center", fontsize=7.0, fontweight="bold", color=NAVY)
+        ax.text(st, vf - 5.4, f"{vf:.1f}", ha="center", fontsize=7.0, fontweight="bold", color=AMBER)
+    ax.text(122, 54.0, "拉长 3× 至 180 步\n仍稳在 31–42% 无坍缩", ha="center", fontsize=7.5, fontweight="bold", color=TEAL,
+            bbox=dict(boxstyle="round,pad=0.28", fc=LIGHT_TEAL, ec=TEAL, lw=0.8))
+    ax.set_xticks(steps)
+    ax.set_xlim(-10, 192)
+    ax.set_ylim(0, 110)
+    ax.set_xlabel("R1-Zero grpo_joint 训练步数（原始 Qwen2.5-1.5B Base，无 SFT）", fontsize=8.8)
+    ax.set_ylabel("百分比 (%)", fontsize=9.5)
+    ax.set_title("D. 长程 R1-Zero（180 步）：均衡基座不发生策略坍缩", fontsize=10.5, fontweight="bold", color=DARK_TEXT, pad=10)
+    ax.legend(loc="upper left", ncol=2, frameon=True, facecolor="white", edgecolor=BORDER, fontsize=7.2)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(alpha=0.25, linestyle="--")
+
+    plt.tight_layout(rect=[0, 0, 1, 0.962], h_pad=2.5, w_pad=2.2)
+    _save_fig(fig, "fig6_truth_tests_inst_and_mbpp.png", out_dirs)
     plt.close(fig)
 
 
@@ -1232,6 +1392,7 @@ def render_all(root: Path = ROOT, out_dirs: Sequence[Path] = DEFAULT_OUT_DIRS) -
     plot_fig3_qwen15b_main_and_ood_families(data, out_dirs)
     plot_fig4_qwen15b_ablation_and_r1zero(data, out_dirs)
     plot_fig5_scaling_3b_and_regime_map(data, out_dirs)
+    plot_fig6_truth_tests_inst_and_mbpp(data, out_dirs)
     plot_fig_app1_system_data_structures(out_dirs)
     plot_fig_app2_pretrain_roofline_and_verl_infra(data, out_dirs)
     return list(FIGURE_NAMES)

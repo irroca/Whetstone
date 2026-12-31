@@ -10,10 +10,21 @@ def test_load_figure_data_matches_verified_metrics():
     root = Path(__file__).resolve().parents[1]
     data = load_figure_data(root)
 
-    assert len(FIGURE_NAMES) == 7
+    assert len(FIGURE_NAMES) == 8
     assert "fig3_qwen15b_main_and_ood_families.png" in FIGURE_NAMES
     assert "fig4_qwen15b_ablation_and_r1zero.png" in FIGURE_NAMES
     assert "fig5_scaling_3b_and_regime_map.png" in FIGURE_NAMES
+    assert "fig6_truth_tests_inst_and_mbpp.png" in FIGURE_NAMES
+
+    tt = data["tt"]
+    q3_cmp = tt["qwen3b_inst"]["paired_bootstrap"]
+    assert q3_cmp["strategy_split_anneal - grpo_joint"]["dev_f_share_all"]["mean"] == 0.18009
+    assert q3_cmp["strategy_split_anneal - grpo_dapo"]["dev_forced_F_success"]["mean"] == 0.08889
+    assert q3_cmp["strategy_split_anneal - strategy_split_only"]["ood_pass_at_8"]["mean"] == 0.05185
+    mb_cmp = tt["mbpp_3b_inst"]["paired_bootstrap"]
+    assert mb_cmp["strategy_split_anneal - grpo_dapo"]["mbpp_test_pass_at_1"]["mean"] == -0.002
+    assert mb_cmp["strategy_split_anneal - grpo_dapo"]["mbpp_test_both_if_pass"]["mean"] == -0.01733
+    assert tt["qwen3b_inst"]["r1zero_long180_s1"]["final_eval.json"]["dev_summary"]["f_share_all"] == 0.3125
 
     audit = data["v6"]["stage_b_midtrain_645m_branches"]["natural_code_audit"]
     assert audit["docs_scanned"] == 384000
